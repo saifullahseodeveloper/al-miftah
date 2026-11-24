@@ -104,15 +104,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_donation_submi
     if ($amount <= 0) {
         $msg_err = "Donation amount darj karein.";
     } else {
-        if (!empty($_FILES['don_proof']['name'])) {
-            $upload_dir = __DIR__ . '/admin-panel/uploads/';
-            if (!is_dir($upload_dir)) @mkdir($upload_dir, 0755, true);
-            $file_ext = strtolower(pathinfo($_FILES['don_proof']['name'], PATHINFO_EXTENSION));
-            $file_name = 'don_' . $user_id . '_' . time() . '.' . $file_ext;
-            if (move_uploaded_file($_FILES['don_proof']['tmp_name'], $upload_dir . $file_name)) {
-                $proof_url = 'admin-panel/uploads/' . $file_name;
+        if (!empty($_FILES['don_proof']['name']) && ($_FILES['don_proof']['error'] ?? 1) === UPLOAD_ERR_OK) {
+            // Only real images / PDFs, max 5 MB — never trust the uploaded file name
+            $allowed_types = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'application/pdf' => 'pdf'];
+            $mime = (new finfo(FILEINFO_MIME_TYPE))->file($_FILES['don_proof']['tmp_name']);
+            if (!isset($allowed_types[$mime]) || $_FILES['don_proof']['size'] > 5 * 1024 * 1024) {
+                $msg_err = "Screenshot sirf JPG, PNG, WEBP ya PDF (max 5 MB) ho sakta hai.";
+            } else {
+                $upload_dir = __DIR__ . '/admin-panel/uploads/';
+                if (!is_dir($upload_dir)) @mkdir($upload_dir, 0755, true);
+                $file_name = 'don_' . $user_id . '_' . bin2hex(random_bytes(8)) . '.' . $allowed_types[$mime];
+                if (move_uploaded_file($_FILES['don_proof']['tmp_name'], $upload_dir . $file_name)) {
+                    $proof_url = 'admin-panel/uploads/' . $file_name;
+                }
             }
         }
+    }
+    if ($amount > 0 && empty($msg_err)) {
 
         $ins_don = $pdo->prepare("INSERT INTO custom_donations (user_id, donor_name, donor_email, donor_mobile, amount, transaction_id, proof_image, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')");
         $stmt_u = $pdo->prepare("SELECT u.email, p.full_name, p.mobile FROM custom_users u LEFT JOIN custom_user_profiles p ON u.id = p.user_id WHERE u.id = ?");
@@ -189,7 +197,7 @@ function count_total_network($node) {
 $team_count = count_total_network($user_tree);
 
 // Fetch user donations
-$don_stmt = $pdo->prepare("SELECT * FROM custom_donations WHERE user_id = ? ORDER BY id DESC");
+$don_stmt = $pdo->prepare("SELECT * FROM custom_donations WHERE user_id = ? AND status <> 'created' ORDER BY id DESC");
 $don_stmt->execute([$user_id]);
 $my_donations = $don_stmt->fetchAll();
 

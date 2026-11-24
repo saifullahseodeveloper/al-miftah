@@ -13,6 +13,7 @@ $cur_page = basename($_SERVER['PHP_SELF']);
         <li><a href="kyc.php" class="<?= $cur_page === 'kyc.php' ? 'active' : '' ?>"><i class="fa-solid fa-id-card"></i> KYC Approvals</a></li>
         <li><a href="donations.php" class="<?= $cur_page === 'donations.php' ? 'active' : '' ?>"><i class="fa-solid fa-hand-holding-dollar"></i> Donations</a></li>
         <li><a href="sms-settings.php" class="<?= $cur_page === 'sms-settings.php' ? 'active' : '' ?>"><i class="fa-solid fa-mobile-screen"></i> SMS / OTP</a></li>
+        <li><a href="payment-settings.php" class="<?= $cur_page === 'payment-settings.php' ? 'active' : '' ?>"><i class="fa-solid fa-credit-card"></i> Payment Settings</a></li>
         <li><a href="causes.php" class="<?= $cur_page === 'causes.php' ? 'active' : '' ?>"><i class="fa-solid fa-hand-holding-heart"></i> Causes</a></li>
         <li><a href="events.php" class="<?= $cur_page === 'events.php' ? 'active' : '' ?>"><i class="fa-solid fa-calendar-days"></i> Events</a></li>
         <li><a href="blogs.php" class="<?= $cur_page === 'blogs.php' ? 'active' : '' ?>"><i class="fa-solid fa-newspaper"></i> Blogs</a></li>

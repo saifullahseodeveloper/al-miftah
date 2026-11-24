@@ -2,7 +2,7 @@
 session_start();
 require_once 'db.php';
 
-if (isset($_SESSION['user_id'])) {
+if (isset($_SESSION['user_id']) && ($_SESSION['role'] ?? '') === 'admin') {
     header("Location: index.php");
     exit();
 }
@@ -24,6 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($user['role'] !== 'admin') {
                 $error = "Aapka account admin nahi hai. Sirf Admin yahan login kar sakte hain.";
             } else {
+                session_regenerate_id(true);
                 $_SESSION['user_id'] = $user['id'];
                 $_SESSION['username'] = $user['username'];
                 $_SESSION['role'] = $user['role'];

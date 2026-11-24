@@ -152,6 +152,31 @@ function ensure_database_schema($pdo) {
     try { $pdo->exec("ALTER TABLE custom_gallery ADD COLUMN image_url VARCHAR(500) DEFAULT ''"); } catch (Exception $e) {}
     try { $pdo->exec("ALTER TABLE custom_gallery ADD COLUMN caption VARCHAR(255) DEFAULT ''"); } catch (Exception $e) {}
 
+    // Online payments (Razorpay) columns on donations
+    try { $pdo->exec("ALTER TABLE custom_donations ADD COLUMN payment_method VARCHAR(30) DEFAULT 'manual'"); } catch (Exception $e) {}
+    try { $pdo->exec("ALTER TABLE custom_donations ADD COLUMN payment_mode VARCHAR(30) DEFAULT ''"); } catch (Exception $e) {}
+    try { $pdo->exec("ALTER TABLE custom_donations ADD COLUMN gateway_order_id VARCHAR(64) DEFAULT NULL"); } catch (Exception $e) {}
+    try { $pdo->exec("ALTER TABLE custom_donations ADD COLUMN gateway_payment_id VARCHAR(64) DEFAULT NULL"); } catch (Exception $e) {}
+    try { $pdo->exec("ALTER TABLE custom_donations ADD COLUMN receipt_token VARCHAR(64) DEFAULT NULL"); } catch (Exception $e) {}
+    try { $pdo->exec("ALTER TABLE custom_donations ADD COLUMN failure_reason VARCHAR(255) DEFAULT ''"); } catch (Exception $e) {}
+    try { $pdo->exec("ALTER TABLE custom_donations ADD COLUMN paid_at DATETIME DEFAULT NULL"); } catch (Exception $e) {}
+    try { $pdo->exec("ALTER TABLE custom_donations ADD COLUMN updated_at DATETIME DEFAULT NULL"); } catch (Exception $e) {}
+    try { $pdo->exec("CREATE UNIQUE INDEX idx_don_gateway_order ON custom_donations (gateway_order_id)"); } catch (Exception $e) {}
+    try { $pdo->exec("CREATE UNIQUE INDEX idx_don_gateway_payment ON custom_donations (gateway_payment_id)"); } catch (Exception $e) {}
+    try { $pdo->exec("CREATE UNIQUE INDEX idx_don_receipt_token ON custom_donations (receipt_token)"); } catch (Exception $e) {}
+
+    // Razorpay webhook log (also stops the same event being processed twice)
+    try {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS custom_payment_events (
+            id $auto_inc,
+            event_id VARCHAR(80) NOT NULL UNIQUE,
+            event_type VARCHAR(60) DEFAULT '',
+            payment_id VARCHAR(64) DEFAULT '',
+            payload TEXT,
+            received_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )");
+    } catch (Exception $e) {}
+
     // Insert Default Admin if not exists
     try {
         $stmt = $pdo->prepare("SELECT id FROM custom_users WHERE username = 'admin' OR email = 'admin@almiftah.org'");

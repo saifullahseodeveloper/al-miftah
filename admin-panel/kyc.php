@@ -1,6 +1,6 @@
 <?php
 session_start();
-if (!isset($_SESSION['user_id'])) {
+if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
     header("Location: login.php");
     exit();
 }
@@ -86,6 +86,7 @@ try {
             <li><a href="kyc.php" class="active"><i class="fa-solid fa-id-card"></i> KYC Approvals</a></li>
             <li><a href="donations.php"><i class="fa-solid fa-hand-holding-dollar"></i> Donations</a></li>
             <li><a href="sms-settings.php"><i class="fa-solid fa-mobile-screen"></i> SMS / OTP</a></li>
+            <li><a href="payment-settings.php"><i class="fa-solid fa-credit-card"></i> Payment Settings</a></li>
             <li><a href="causes.php"><i class="fa-solid fa-hand-holding-heart"></i> Causes</a></li>
             <li><a href="events.php"><i class="fa-solid fa-calendar-days"></i> Events</a></li>
             <li><a href="blogs.php"><i class="fa-solid fa-newspaper"></i> Blogs</a></li>

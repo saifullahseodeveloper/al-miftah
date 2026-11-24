@@ -1,6 +1,6 @@
 <?php
 session_start();
-if (!isset($_SESSION['user_id'])) {
+if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
     header("Location: login.php");
     exit();
 }
@@ -22,7 +22,7 @@ try {
 }
 
 // Fetch recent donations
-$recent_dons = $pdo->query("SELECT * FROM custom_donations ORDER BY created_at DESC LIMIT 5")->fetchAll();
+$recent_dons = $pdo->query("SELECT * FROM custom_donations WHERE status <> 'created' ORDER BY created_at DESC LIMIT 5")->fetchAll();
 
 // Fetch recent users
 $recent_users = $pdo->query("SELECT u.username, u.email, p.full_name, p.status, p.joined_at, p.user_id FROM custom_users u LEFT JOIN custom_user_profiles p ON u.id = p.user_id WHERE u.role = 'user' ORDER BY u.created_at DESC LIMIT 5")->fetchAll();
@@ -70,6 +70,7 @@ $recent_users = $pdo->query("SELECT u.username, u.email, p.full_name, p.status, 
             <li><a href="kyc.php"><i class="fa-solid fa-id-card"></i> KYC Approvals (<?= $stats['pending_kyc'] ?>)</a></li>
             <li><a href="donations.php"><i class="fa-solid fa-hand-holding-dollar"></i> Donations (<?= $stats['pending_donations'] ?>)</a></li>
             <li><a href="sms-settings.php"><i class="fa-solid fa-mobile-screen"></i> SMS / OTP</a></li>
+            <li><a href="payment-settings.php"><i class="fa-solid fa-credit-card"></i> Payment Settings</a></li>
             <li><a href="causes.php"><i class="fa-solid fa-hand-holding-heart"></i> Causes</a></li>
             <li><a href="events.php"><i class="fa-solid fa-calendar-days"></i> Events</a></li>
             <li><a href="blogs.php"><i class="fa-solid fa-newspaper"></i> Blogs</a></li>

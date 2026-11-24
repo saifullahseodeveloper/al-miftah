@@ -1,28 +1,25 @@
 <?php
 session_start();
-if (!isset($_SESSION['user_id'])) {
+if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
     header("Location: login.php");
     exit();
 }
-require_once 'db.php';
+require_once 'payments.php';
 
 $uid = isset($_GET['user_id']) ? (int)$_GET['user_id'] : 0;
 
-// Handle Payment Approval
+// Handle Payment Approval (CSRF-protected, totals updated exactly once)
 if (isset($_GET['action']) && $_GET['action'] === 'approve_pay' && isset($_GET['pay_id'])) {
-    $pay_id = (int)$_GET['pay_id'];
-    $don = $pdo->query("SELECT * FROM custom_donations WHERE id = $pay_id")->fetch();
-    if ($don && $don['status'] === 'pending') {
-        $p_row = $pdo->query("SELECT total_donated FROM custom_user_profiles WHERE user_id = {$don['user_id']}")->fetch();
-        $new_amt = ((float)($p_row['total_donated'] ?? 0)) + (float)$don['amount'];
-        $upd_p = $pdo->prepare("UPDATE custom_user_profiles SET total_donated = ?, status = 'fully_verified' WHERE user_id = ?");
-        $upd_p->execute([$new_amt, $don['user_id']]);
-
-        $upd_d = $pdo->prepare("UPDATE custom_donations SET status = 'approved' WHERE id = ?");
-        $upd_d->execute([$pay_id]);
-        header("Location: user-detail.php?user_id=$uid&msg=pay_approved");
-        exit();
+    if (pay_csrf_check($_GET['csrf'] ?? null)) {
+        $pay_id = (int)$_GET['pay_id'];
+        $chk = $pdo->prepare("SELECT status FROM custom_donations WHERE id = ? AND user_id = ?");
+        $chk->execute([$pay_id, $uid]);
+        if ($chk->fetchColumn() === 'pending') {
+            donation_set_status($pdo, $pay_id, 'approved');
+        }
     }
+    header("Location: user-detail.php?user_id=$uid&msg=pay_approved");
+    exit();
 }
 
 // Handle KYC Document Approval / Rejection
@@ -334,7 +331,7 @@ $all_profiles = $pdo->query("SELECT user_id as id, full_name as name, referred_b
                             <td style="padding:10px; font-weight:bold;"><?= ucfirst($don['status']) ?></td>
                             <td style="padding:10px;">
                                 <?php if ($don['status'] === 'pending'): ?>
-                                <a href="user-detail.php?user_id=<?= $uid ?>&action=approve_pay&pay_id=<?= $don['id'] ?>" class="btn-act btn-ok" style="background:#1B6B3A; color:#fff;">Approve Payment</a>
+                                <a href="user-detail.php?user_id=<?= $uid ?>&action=approve_pay&pay_id=<?= $don['id'] ?>&csrf=<?= urlencode(pay_csrf_token()) ?>" class="btn-act btn-ok" style="background:#1B6B3A; color:#fff;">Approve Payment</a>
                                 <?php else: ?>
                                 <span style="color:#16a34a; font-weight:bold;">Approved ✓</span>
                                 <?php endif; ?>

@@ -14,6 +14,32 @@ $bank_holder = $settings['bank_account_name'] ?? 'MOHD JUBER';
 $bank_acc = $settings['bank_account_no'] ?? '50200064192660';
 $bank_ifsc = $settings['bank_ifsc'] ?? 'HDFC0004661';
 $bank_branch = $settings['bank_branch'] ?? 'HAIDERGARH';
+
+// Online payment (Razorpay) setup
+require_once 'admin-panel/payments.php';
+$rzp_cfg = rzp_settings($pdo);
+$rzp_ready = rzp_is_ready($rzp_cfg);
+$rzp_test = $rzp_ready && rzp_is_test_mode($rzp_cfg);
+$pay_csrf = pay_csrf_token();
+$rzp_min = max(1, (int)$rzp_cfg['rzp_min_amount']);
+
+// Donating for a specific cause (from cause-details.php)
+$dn_cause = null;
+if (!empty($_GET['cause_id'])) {
+    $cst = $pdo->prepare("SELECT id, title FROM custom_causes WHERE id = ?");
+    $cst->execute([(int)$_GET['cause_id']]);
+    $dn_cause = $cst->fetch() ?: null;
+}
+
+// Prefill donor details for logged-in members
+$dn_prefill = ['name' => '', 'mobile' => '', 'email' => ''];
+if (!empty($_SESSION['user_id'])) {
+    $pst = $pdo->prepare("SELECT u.email, p.full_name, p.mobile FROM custom_users u LEFT JOIN custom_user_profiles p ON p.user_id = u.id WHERE u.id = ?");
+    $pst->execute([(int)$_SESSION['user_id']]);
+    if ($pr = $pst->fetch()) {
+        $dn_prefill = ['name' => (string)($pr['full_name'] ?? ''), 'mobile' => (string)($pr['mobile'] ?? ''), 'email' => (string)($pr['email'] ?? '')];
+    }
+}
 ?>
 
 <!-- Google Fonts & Icons -->
@@ -526,6 +552,35 @@ $bank_branch = $settings['bank_branch'] ?? 'HAIDERGARH';
 .am-dn-security-badges i {
   color: #1b6b3a;
 }
+
+/* Online payment form */
+.am-pay-form { text-align: left; margin-bottom: 18px; }
+.am-pay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+.am-pay-field { display: flex; flex-direction: column; gap: 5px; }
+.am-pay-field span { font-size: 12.5px; font-weight: 600; color: #34503d; }
+.am-pay-field input {
+  width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1.5px solid #cfe0d5; border-radius: 12px;
+  font-family: inherit; font-size: 14.5px; color: #14301e; background: #fff; outline: none; transition: border-color .2s, box-shadow .2s;
+}
+.am-pay-field input:focus { border-color: #1b6b3a; box-shadow: 0 0 0 3px rgba(27,107,58,0.12); }
+.am-pay-field input.am-invalid { border-color: #d64545; }
+.am-pay-full { grid-column: 1 / -1; }
+.am-pay-error { background: #fdecec; color: #a12a2a; border-radius: 10px; padding: 10px 14px; font-size: 13.5px; margin-top: 12px; }
+.am-pay-btn {
+  width: 100%; margin-top: 16px; padding: 15px 20px; border: none; border-radius: 50px; cursor: pointer;
+  background: linear-gradient(135deg, #1b6b3a, #155a30); color: #fff; font-family: inherit; font-size: 16px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 8px 22px rgba(27,107,58,0.28);
+  transition: transform .15s, box-shadow .15s, opacity .15s;
+}
+.am-pay-btn:hover { transform: translateY(-1px); box-shadow: 0 12px 28px rgba(27,107,58,0.34); }
+.am-pay-btn:disabled { opacity: .65; cursor: wait; transform: none; }
+.am-pay-cause { background: #fff7e8; border: 1px solid #f0d9a8; color: #6b4a0f; border-radius: 12px; padding: 10px 14px; font-size: 13.5px; margin-bottom: 14px; }
+.am-pay-testmode { background: #fff3cd; color: #8a6100; border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 700; display: inline-block; margin-bottom: 14px; }
+.am-pay-off { background: #fff; border: 1px solid #dfe9e2; border-radius: 12px; padding: 14px 16px; font-size: 14px; color: #3d5244; margin-bottom: 18px; line-height: 1.6; }
+.am-pay-off a { color: #1b6b3a; font-weight: 700; }
+.am-pay-monthly { margin-top: 22px; padding-top: 18px; border-top: 1px dashed #c9dccf; }
+.am-pay-monthly p { font-size: 13px !important; margin: 0 0 10px !important; }
+@media (max-width: 560px) { .am-pay-grid { grid-template-columns: 1fr; } .am-dn-checkout-box { padding: 22px 16px; } }
 
 /* 5. UPI & BANK TRANSFER (SIDE BY SIDE) */
 .am-dn-payment-grid {
@@ -1175,21 +1230,58 @@ $bank_branch = $settings['bank_branch'] ?? 'HAIDERGARH';
           </div>
         </div>
 
-        <!-- Official Live Razorpay Subscription Button -->
-        <div class="am-dn-checkout-box">
+        <!-- Secure Online Checkout (Razorpay Orders API + server-side verification) -->
+        <div class="am-dn-checkout-box" id="am-checkout">
           <h4>Secure Instant Online Checkout</h4>
           <p>Credit Card, Debit Card, NetBanking, UPI, aur Wallets supported</p>
-          
-          <div class="am-dn-rzp-btn-wrap">
-            <form>
-              <script src="https://cdn.razorpay.com/static/widget/subscription-button.js" data-subscription_button_id="pl_Tu9TZO67rbfjaA" data-button_theme="brand-color" async> </script>
+
+          <?php if ($dn_cause): ?>
+          <div class="am-pay-cause"><i class="fa-solid fa-hand-holding-heart"></i> Donation for: <strong><?= htmlspecialchars($dn_cause['title']) ?></strong></div>
+          <?php endif; ?>
+
+          <?php if ($rzp_ready): ?>
+            <?php if ($rzp_test): ?>
+            <div class="am-pay-testmode"><i class="fa-solid fa-flask"></i> TEST MODE — asli paise nahi katenge</div>
+            <?php endif; ?>
+            <form id="amPayForm" class="am-pay-form" novalidate>
+              <div class="am-pay-grid">
+                <label class="am-pay-field">
+                  <span>Poora Naam *</span>
+                  <input type="text" id="amPayName" maxlength="100" autocomplete="name" required value="<?= htmlspecialchars($dn_prefill['name']) ?>" placeholder="Jaise: Mohd Arif">
+                </label>
+                <label class="am-pay-field">
+                  <span>Mobile Number *</span>
+                  <input type="tel" id="amPayMobile" maxlength="13" inputmode="numeric" autocomplete="tel" required value="<?= htmlspecialchars($dn_prefill['mobile']) ?>" placeholder="10-digit mobile">
+                </label>
+                <label class="am-pay-field am-pay-full">
+                  <span>Email (receipt ke liye, optional)</span>
+                  <input type="email" id="amPayEmail" maxlength="150" autocomplete="email" value="<?= htmlspecialchars($dn_prefill['email']) ?>" placeholder="aap@example.com">
+                </label>
+              </div>
+              <div id="amPayError" class="am-pay-error" role="alert" hidden></div>
+              <button type="submit" id="amPayBtn" class="am-pay-btn">
+                <i class="fa-solid fa-lock"></i> <span id="amPayBtnText">Donate ₹365 Securely</span>
+              </button>
             </form>
-          </div>
+          <?php else: ?>
+            <div class="am-pay-off">
+              <i class="fa-solid fa-circle-info"></i>
+              Online card/UPI checkout abhi set ho raha hai. Tab tak neeche diye gaye
+              <a href="#am-upi-box">UPI QR ya Bank Account</a> se donate karein.
+            </div>
+          <?php endif; ?>
 
           <div class="am-dn-security-badges">
             <span><i class="fa-solid fa-lock"></i> 256-Bit SSL Encrypted</span>
             <span><i class="fa-solid fa-shield-halved"></i> PCI-DSS Compliant</span>
-            <span><i class="fa-solid fa-calendar-xmark"></i> Cancel Anytime</span>
+            <span><i class="fa-solid fa-receipt"></i> Instant Receipt</span>
+          </div>
+
+          <div class="am-pay-monthly">
+            <p>Har mahine apne aap donate karna chahte hain? Monthly auto-pay set karein:</p>
+            <form>
+              <script src="https://cdn.razorpay.com/static/widget/subscription-button.js" data-subscription_button_id="pl_Tu9TZO67rbfjaA" data-button_theme="brand-color" async> </script>
+            </form>
           </div>
         </div>
 
@@ -1443,6 +1535,16 @@ function updateImpactDisplay(amt, msg) {
   if (txt) {
     txt.innerHTML = msg;
   }
+  window.amDonationPurpose = (parseInt(amt, 10) > 0 && msg) ? String(msg).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&') : '';
+  amUpdatePayButton();
+}
+
+function amUpdatePayButton() {
+  var label = document.getElementById('amPayBtnText');
+  var input = document.getElementById('customDonationInput');
+  if (!label || !input) return;
+  var amt = parseInt(input.value, 10) || 0;
+  label.textContent = amt > 0 ? 'Donate \u20B9' + amt.toLocaleString('en-IN') + ' Securely' : 'Amount select karein';
 }
 
 function selectPlan(card, planName) {
@@ -1458,6 +1560,12 @@ function selectPlan(card, planName) {
   });
 
   card.classList.add('active-selected');
+  var planAmounts = { Monthly: 30, Yearly: 365, Lifetime: 7786 };
+  var presetBtn = document.querySelector('.am-preset-btn[onclick^="setDonationAmount(' + planAmounts[planName] + ',"]');
+  if (planAmounts[planName]) {
+    var planDesc = card.querySelector('.am-dn-plan-desc');
+    setDonationAmount(planAmounts[planName], planDesc ? planDesc.textContent : '', presetBtn);
+  }
   var activeBtn = card.querySelector('.am-dn-plan-btn');
   if (activeBtn) {
     activeBtn.innerText = 'Selected Plan ↓';
@@ -1473,5 +1581,115 @@ function selectPlan(card, planName) {
   }
 }
 </script>
+
+<?php if ($rzp_ready): ?>
+<script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+<script>
+(function () {
+  var CSRF = <?= json_encode($pay_csrf) ?>;
+  var CAUSE_ID = <?= (int)($dn_cause['id'] ?? 0) ?>;
+  var MIN_AMOUNT = <?= (int)$rzp_min ?>;
+
+  var form = document.getElementById('amPayForm');
+  if (!form) return;
+  var btn = document.getElementById('amPayBtn');
+  var errBox = document.getElementById('amPayError');
+  var f = {
+    name: document.getElementById('amPayName'),
+    mobile: document.getElementById('amPayMobile'),
+    email: document.getElementById('amPayEmail'),
+    amount: document.getElementById('customDonationInput')
+  };
+  amUpdatePayButton();
+  [f.name, f.mobile, f.email, f.amount].forEach(function (el) {
+    el.addEventListener('input', function () { el.classList.remove('am-invalid'); showError(''); });
+  });
+
+  function showError(msg) {
+    errBox.textContent = msg;
+    errBox.hidden = !msg;
+  }
+  function setBusy(busy, text) {
+    btn.disabled = busy;
+    if (busy) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ' + text;
+    else { btn.innerHTML = '<i class="fa-solid fa-lock"></i> <span id="amPayBtnText"></span>'; amUpdatePayButton(); }
+  }
+  function postJSON(url, data) {
+    return fetch(url, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF },
+      body: JSON.stringify(data)
+    }).then(function (r) {
+      return r.json().catch(function () { return { ok: false, error: 'Server error (' + r.status + ')' }; });
+    });
+  }
+  function validate() {
+    var bad = null;
+    [f.name, f.mobile, f.email, f.amount].forEach(function (el) { el.classList.remove('am-invalid'); });
+    var mobile = f.mobile.value.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+    var amt = parseInt(f.amount.value, 10) || 0;
+    if (f.name.value.trim().length < 2) bad = [f.name, 'Apna poora naam likhein.'];
+    else if (!/^[6-9]\d{9}$/.test(mobile)) bad = [f.mobile, 'Sahi 10-digit mobile number likhein.'];
+    else if (f.email.value.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.value.trim())) bad = [f.email, 'Email sahi nahi hai.'];
+    else if (amt < MIN_AMOUNT) bad = [f.amount, 'Kam se kam ₹' + MIN_AMOUNT + ' donate kar sakte hain.'];
+    if (bad) { bad[0].classList.add('am-invalid'); bad[0].focus(); showError(bad[1]); return null; }
+    return { name: f.name.value.trim(), mobile: mobile, email: f.email.value.trim(), amount: amt };
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    showError('');
+    var data = validate();
+    if (!data) return;
+    if (typeof Razorpay === 'undefined') {
+      showError('Payment window load nahi hua. Internet check karke page refresh karein.');
+      return;
+    }
+    data.cause_id = CAUSE_ID;
+    data.purpose = window.amDonationPurpose || '';
+    setBusy(true, 'Please wait…');
+
+    postJSON('payment/create-order.php', data).then(function (res) {
+      if (!res.ok) { setBusy(false); showError(res.error || 'Kuch galat ho gaya.'); return; }
+      var receiptUrl = 'donation-receipt.php?r=' + encodeURIComponent(res.receipt);
+      var rzp = new Razorpay({
+        key: res.key,
+        order_id: res.order_id,
+        amount: res.amount,
+        currency: res.currency,
+        name: 'Al-Miftah Trust',
+        description: (res.purpose || 'Donation').slice(0, 250),
+        image: 'wp-content/uploads/2026/04/al-miftah-official-logo.png',
+        prefill: res.prefill,
+        notes: { receipt: res.receipt },
+        theme: { color: '#1b6b3a' },
+        retry: { enabled: true, max_count: 3 },
+        handler: function (resp) {
+          setBusy(true, 'Payment confirm ho raha hai…');
+          postJSON('payment/verify.php', resp).then(function () {
+            window.location.href = receiptUrl;
+          }).catch(function () {
+            window.location.href = receiptUrl;
+          });
+        },
+        modal: {
+          confirm_close: true,
+          ondismiss: function () { setBusy(false); }
+        }
+      });
+      rzp.on('payment.failed', function (r) {
+        var d = (r && r.error && r.error.description) ? r.error.description : 'Payment fail ho gaya.';
+        showError(d + ' Dobara try karein ya doosra payment method chunein.');
+      });
+      rzp.open();
+    }).catch(function () {
+      setBusy(false);
+      showError('Network error. Internet check karke dobara try karein.');
+    });
+  });
+})();
+</script>
+<?php endif; ?>
 
 <?php require_once 'footer.php'; ?>
