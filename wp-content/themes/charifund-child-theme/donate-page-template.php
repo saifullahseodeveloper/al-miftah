@@ -248,7 +248,7 @@ body { background: var(--cream); font-family: 'Crimson Pro', Georgia, serif; col
     </div>
 
     <div class="dn-button-wrap">
-    <form><script src="https://cdn.razorpay.com/static/widget/subscription-button.js" data-subscription_button_id="pl_Tu9TZO67rbfjaA" data-button_theme="brand-color" async> </script> </form>
+    <form><script src="https://cdn.razorpay.com/static/widget/subscription-button.js" data-subscription_button_id="pl_U6nD5mbv4S03lW" data-button_theme="brand-color" async> </script> </form>
     </div>
 
     <div class="dn-secure-note">SECURE CHECKOUT<br><strong>Recurring donation ko donor kabhi bhi cancel kar sakta hai.</strong></div>
