@@ -1182,7 +1182,7 @@ $bank_branch = $settings['bank_branch'] ?? 'HAIDERGARH';
           
           <div class="am-dn-rzp-btn-wrap">
             <form>
-              <script src="https://cdn.razorpay.com/static/widget/subscription-button.js" data-subscription_button_id="pl_U6nD5mbv4S03lW" data-button_theme="brand-color" async> </script>
+              <script src="https://cdn.razorpay.com/static/widget/subscription-button.js" data-subscription_button_id="pl_Tu9TZO67rbfjaA" data-button_theme="brand-color" async> </script>
             </form>
           </div>
 
