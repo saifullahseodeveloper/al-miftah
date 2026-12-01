@@ -57,7 +57,7 @@ $err = isset($_GET['err']);
                         </div>
                         <div>
                             <h6 style="margin-bottom: 5px; font-weight: 700; color:#122f2a;">Phone / WhatsApp Helpline</h6>
-                            <p style="margin: 0; color: #666; font-size:14px;"><a href="tel:+918840432382" style="text-decoration: none; color: #1B6B3A; font-weight:700;">+91 8840432382</a> / +91-9918364993</p>
+                            <p style="margin: 0; color: #666; font-size:14px;"><a href="tel:+919918364993" style="text-decoration: none; color: #1B6B3A; font-weight:700;">+91-9918364993</a></p>
                         </div>
                     </div>
                     

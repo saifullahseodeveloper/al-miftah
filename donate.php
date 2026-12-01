@@ -1271,7 +1271,7 @@ $bank_branch = $settings['bank_branch'] ?? 'HAIDERGARH';
               <i class="fa-solid fa-circle-info" style="margin-right: 6px; color:#c8963e;"></i>
               <strong>Zaroori Note:</strong> Bank transfer ke baad receipt ya UTR number hume WhatsApp par ya dashboard me submit karein taaki hum aapko official receipt bhej sakein.<br>
               <div style="margin-top: 8px;">
-                <a href="https://wa.me/918840432382?text=Assalam%20o%20Alaikum,%20maine%20Al-Miftah%20me%20donation%20kiya%20hai.%20UTR%20Receipt:" target="_blank"><i class="fa-brands fa-whatsapp"></i> WhatsApp par Receipt Bhejein &rarr;</a>
+                <a href="https://wa.me/919918364993?text=Assalam%20o%20Alaikum,%20maine%20Al-Miftah%20me%20donation%20kiya%20hai.%20UTR%20Receipt:" target="_blank"><i class="fa-brands fa-whatsapp"></i> WhatsApp par Receipt Bhejein &rarr;</a>
               </div>
             </div>
 

@@ -46,7 +46,7 @@ require_once 'header.php';
 
         <div style="background:#f7faf8; border-left:4px solid #1b6b3a; padding:16px 20px; border-radius:0 12px 12px 0; margin-top:35px;">
             <strong style="color:#0d2616;">Data Protection Officer / Inquiries:</strong><br>
-            Email: <a href="mailto:info@al-miftah.org" style="color:#1b6b3a;">info@al-miftah.org</a> | Helpline: +91 8840432382<br>
+            Email: <a href="mailto:info@al-miftah.org" style="color:#1b6b3a;">info@al-miftah.org</a> | Helpline: +91-9918364993<br>
             Al-Miftah Educational and Social Charitable Trust, Ranipur, Haidergarh, Barabanki, UP - 225124
         </div>
 

@@ -117,7 +117,7 @@ $img = !empty($cause['image_url']) ? $cause['image_url'] : 'assets/images/cause-
                         <i class="fa-solid fa-phone" style="color:#c8963e;"></i> Need Assistance?
                     </h3>
                     <p style="font-size:14px; color:#666; line-height:1.6;">Donation ya admission ke mutalliq kisi bhi sawal ke liye humse rabta karein:</p>
-                    <a href="tel:+918840432382" style="display:block; font-size:18px; font-weight:800; color:#1B6B3A; text-decoration:none; margin:10px 0;">+91 8840432382</a>
+                    <a href="tel:+919918364993" style="display:block; font-size:18px; font-weight:800; color:#1B6B3A; text-decoration:none; margin:10px 0;">+91-9918364993</a>
                     <a href="mailto:info@al-miftah.org" style="color:#666; text-decoration:none; font-size:14px;">info@al-miftah.org</a>
                 </div>
             </div>

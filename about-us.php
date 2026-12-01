@@ -183,19 +183,19 @@
 							<div class="elementor-icon-box-wrapper">
 
 						<div class="elementor-icon-box-icon">
-				<a href="tel:+918840432382" class="elementor-icon" tabindex="-1" aria-label="Phone">
+				<a href="tel:+919918364993" class="elementor-icon" tabindex="-1" aria-label="Phone">
 				<i aria-hidden="true" class=" icon-phone"></i>				</a>
 			</div>
 			
 						<div class="elementor-icon-box-content">
 
 									<p class="elementor-icon-box-title">
-						<a href="tel:+918840432382" >
+						<a href="tel:+919918364993" >
 							Phone						</a>
 					</p>
 				
 									<p class="elementor-icon-box-description">
-						+91 8840432382					</p>
+						+91-9918364993					</p>
 				
 			</div>
 			

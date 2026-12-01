@@ -42,7 +42,7 @@ require_once 'header.php';
             <li>Bank statement excerpt or payment confirmation screenshot showing the duplicate charge</li>
             <li>Reason for the cancellation/refund request</li>
         </ul>
-        <p>Please send this information via email to <a href="mailto:info@al-miftah.org" style="color:#1b6b3a; font-weight:700;">info@al-miftah.org</a> or contact our helpline at <strong>+91 8840432382</strong>.</p>
+        <p>Please send this information via email to <a href="mailto:info@al-miftah.org" style="color:#1b6b3a; font-weight:700;">info@al-miftah.org</a> or contact our helpline at <strong>+91-9918364993</strong>.</p>
 
         <h3 style="font-size: 18px; font-weight: 700; color: #1b6b3a; margin: 24px 0 10px;">4. Processing & Timeline</h3>
         <p>Upon receipt of your refund request, our administration team will review the transaction with our payment gateway partner (Razorpay / Bank). If approved, refunds are credited back strictly to the <strong>original payment method / source bank account</strong> used during donation within <strong>5 to 10 working days</strong>. No cash refunds are issued.</p>
@@ -52,7 +52,7 @@ require_once 'header.php';
 
         <div style="background:#f7faf8; border-left:4px solid #1b6b3a; padding:16px 20px; border-radius:0 12px 12px 0; margin-top:35px;">
             <strong style="color:#0d2616;">Support & Refund Desk:</strong><br>
-            Email: <a href="mailto:info@al-miftah.org" style="color:#1b6b3a;">info@al-miftah.org</a> | Helpline: +91 8840432382<br>
+            Email: <a href="mailto:info@al-miftah.org" style="color:#1b6b3a;">info@al-miftah.org</a> | Helpline: +91-9918364993<br>
             Al-Miftah Educational and Social Charitable Trust, Ranipur, Haidergarh, Barabanki, Uttar Pradesh - 225124
         </div>
 
