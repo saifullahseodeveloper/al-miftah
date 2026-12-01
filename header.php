@@ -677,6 +677,14 @@ a    { text-decoration: none; color: inherit; }
 .page-title-area h1,
 .page-header h1 {
     font-size: 28px !important;
+}
+/* Inner-page banner (About Us, Causes, Contact...) - compact height */
+.common-banner { padding: 56px 0 !important; }
+.common-banner .sub-title { font-size: 18px !important; margin-bottom: 6px !important; }
+.common-banner h2 { font-size: clamp(32px, 5vw, 54px) !important; line-height: 1.15 !important; margin: 0 !important; }
+@media (max-width: 767px) {
+  .common-banner { padding: 40px 0 !important; }
+  .common-banner .sub-title { font-size: 15px !important; }
 }		</style>
 		<style id="wpr_lightbox_styles">
 				.lg-backdrop {
