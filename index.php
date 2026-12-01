@@ -2714,6 +2714,9 @@ Better Tomorrow</h2>				</div>
                 <a href="terms.php" style="color: #889e90; text-decoration: none; transition: color 0.2s;">Terms of Service</a>
                 <a href="donate.php" style="color: #c8963e; text-decoration: none; font-weight: 600;">Sadaqah Jariyah</a>
             </div>
+            <div class="am-footer-credit" style="flex-basis: 100%; text-align: center; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08);">
+                Designed &amp; Developed by <a href="https://www.linkedin.com/in/seosaifullah/" target="_blank" rel="noopener nofollow" title="Mohammad Saifullah – Web Developer &amp; SEO Expert" style="color: #C9D2CD; font-weight: 600; text-decoration: underline; text-underline-offset: 3px;">Mohammad Saifullah</a> – Web Developer &amp; SEO Expert
+            </div>
         </div>
 
     </div>
