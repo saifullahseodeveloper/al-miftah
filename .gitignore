@@ -1,0 +1,7 @@
+# Secrets — never commit
+admin-panel/config.local.php
+almiftah-config.php
+.env
+
+# Local development database (live site uses MySQL)
+admin-panel/data/*.sqlite
