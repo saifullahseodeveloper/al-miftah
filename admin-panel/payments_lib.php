@@ -130,6 +130,7 @@ function alm_mark_donation_paid(PDO $pdo, int $donation_id, string $payment_id, 
                 ->execute([(float)$d['amount'], (int)$d['cause_id']]);
         }
     }
+    alm_send_receipt($pdo, $donation_id);
     return true;
 }
 
@@ -174,11 +175,103 @@ function alm_record_subscription_charge(PDO $pdo, string $subscription_id, strin
             VALUES (?, ?, ?, ?, ?, ?, ?, 'paid', 'razorpay', ?, ?, ?, 'monthly', ?)");
         $ins->execute([$first['user_id'], $first['donor_name'], $first['donor_email'], $first['donor_mobile'],
             $first['cause_id'], $amount, $payment_id, $subscription_id, $payment_id, $method, alm_now()]);
+        $new_id = (int)$pdo->lastInsertId();
     } catch (PDOException $e) {
         return false; // already recorded by a parallel request
     }
     alm_recalc_user_total($pdo, $first['user_id']);
+    alm_send_receipt($pdo, $new_id);
     return true;
+}
+
+
+/* ---------------- Donation receipt email ---------------- */
+
+/**
+ * Email a receipt to the donor after a successful payment. Never throws:
+ * a mail problem must not undo or block a recorded payment.
+ * On localhost the email is written to admin-panel/data/mail-outbox/ instead of being sent.
+ */
+function alm_send_receipt(PDO $pdo, int $donation_id): void {
+    try {
+        $st = $pdo->prepare("SELECT d.*, c.title AS cause_title, u.email AS user_email
+            FROM custom_donations d
+            LEFT JOIN custom_causes c ON c.id = d.cause_id
+            LEFT JOIN custom_users u ON u.id = d.user_id
+            WHERE d.id = ?");
+        $st->execute([$donation_id]);
+        $d = $st->fetch();
+        if (!$d) return;
+        $to = trim((string)($d['donor_email'] ?: $d['user_email']));
+        if (!filter_var($to, FILTER_VALIDATE_EMAIL)) return;
+
+        $mail_cfg = almiftah_config()['mail'] ?? [];
+        if (isset($mail_cfg['enabled']) && !$mail_cfg['enabled']) return;
+        $from = filter_var($mail_cfg['from'] ?? '', FILTER_VALIDATE_EMAIL) ?: 'noreply@al-miftah.org';
+        $reply = filter_var($mail_cfg['reply_to'] ?? '', FILTER_VALIDATE_EMAIL) ?: 'info@al-miftah.org';
+
+        $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
+        $name = preg_replace('/[\r\n]+/', ' ', (string)($d['donor_name'] ?: 'Donor'));
+        $amount = number_format((float)$d['amount'], 2);
+        $monthly = ($d['plan_type'] ?? '') === 'monthly';
+        $date = date('d M Y, h:i A', strtotime($d['paid_at'] ?: 'now'));
+        $receipt_no = 'ALM-' . date('Y', strtotime($d['paid_at'] ?: 'now')) . '-' . str_pad((string)$d['id'], 6, '0', STR_PAD_LEFT);
+
+        $rows = [
+            'Receipt No.' => $receipt_no,
+            'Donor'       => $name,
+            'Amount'      => '₹' . $amount . ($monthly ? ' (Monthly)' : ''),
+            'Payment ID'  => $d['razorpay_payment_id'],
+            'Method'      => $d['payment_method'] ? strtoupper($d['payment_method']) : 'Online',
+            'Date'        => $date,
+        ];
+        if (!empty($d['cause_title'])) $rows['Cause'] = $d['cause_title'];
+        $tr = '';
+        foreach ($rows as $k => $v) {
+            $tr .= '<tr><td style="padding:9px 0;color:#6b7a70;font-size:14px;width:40%;">' . $e($k) . '</td>'
+                 . '<td style="padding:9px 0;color:#122f2a;font-size:14px;font-weight:600;">' . $e($v) . '</td></tr>';
+        }
+
+        $html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>'
+            . '<body style="margin:0;background:#f0faf4;font-family:Arial,Helvetica,sans-serif;">'
+            . '<table width="100%" cellpadding="0" cellspacing="0" style="background:#f0faf4;padding:28px 12px;"><tr><td align="center">'
+            . '<table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #d8f3dc;">'
+            . '<tr><td style="background:#1B6B3A;padding:22px 26px;color:#ffffff;">'
+            . '<div style="font-size:20px;font-weight:bold;">Al-Miftah Educational &amp; Social Charitable Trust</div>'
+            . '<div style="font-size:13px;opacity:.85;margin-top:4px;">Donation Receipt</div></td></tr>'
+            . '<tr><td style="padding:26px;">'
+            . '<p style="margin:0 0 6px;font-size:16px;color:#122f2a;">Assalamu Alaikum ' . $e($name) . ',</p>'
+            . '<p style="margin:0 0 18px;font-size:14px;color:#4a5a50;line-height:1.6;">JazakAllah Khair! Aapka donation successfully mil gaya hai. '
+            . 'Aapka yeh taawun gareeb bachchon ki taleem me kaam aayega.</p>'
+            . '<table width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #e6efe9;border-bottom:1px solid #e6efe9;margin-bottom:18px;">' . $tr . '</table>'
+            . ($monthly ? '<p style="margin:0 0 14px;font-size:13px;color:#4a5a50;">Yeh monthly auto-debit hai. Har mahine payment hone par aapko naya receipt milega. Band karne ke liye ' . $e($reply) . ' par likhein.</p>' : '')
+            . '<p style="margin:0;font-size:12.5px;color:#8a9a90;line-height:1.6;">Yeh ek computer-generated receipt hai. Kisi bhi sawal ke liye is email ka reply karein ya ' . $e($reply) . ' par likhein.</p>'
+            . '</td></tr>'
+            . '<tr><td style="background:#f7fbf8;padding:16px 26px;font-size:12px;color:#8a9a90;">Ranipur, Haidergarh, Barabanki, Uttar Pradesh, India - 225124 &middot; al-miftah.org</td></tr>'
+            . '</table></td></tr></table></body></html>';
+
+        $subject = 'Donation Receipt ' . $receipt_no . ' - ₹' . $amount . ' | Al-Miftah';
+
+        if (almiftah_is_local()) {
+            $dir = __DIR__ . '/data/mail-outbox';
+            if (!is_dir($dir)) @mkdir($dir, 0755, true);
+            @file_put_contents($dir . '/' . $receipt_no . '.html', "<!-- To: $to | Subject: $subject -->\n" . $html);
+            return;
+        }
+
+        $headers = [
+            'MIME-Version: 1.0',
+            'Content-Type: text/html; charset=UTF-8',
+            'From: Al-Miftah Educational Trust <' . $from . '>',
+            'Reply-To: ' . $reply,
+        ];
+        $encoded_subject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+        if (!@mail($to, $encoded_subject, $html, implode("\r\n", $headers), '-f' . $from)) {
+            error_log("alm_send_receipt: mail() failed for donation $donation_id");
+        }
+    } catch (Throwable $ex) {
+        error_log('alm_send_receipt: ' . $ex->getMessage());
+    }
 }
 
 /* ---------------- Referral tree data ---------------- */

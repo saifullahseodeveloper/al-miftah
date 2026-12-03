@@ -2,3 +2,7 @@
 admin-panel/config.local.php
 almiftah-config.php
 .env
+
+# Local test data
+admin-panel/data/*.sqlite
+admin-panel/data/mail-outbox/

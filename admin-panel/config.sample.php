@@ -31,6 +31,14 @@ return [
         'mock'            => false,
     ],
 
+    // Donation receipt emails (sent with PHP mail() on Hostinger).
+    // Create the 'from' mailbox in hPanel -> Emails so receipts don't land in spam.
+    'mail' => [
+        'enabled'  => true,
+        'from'     => 'noreply@al-miftah.org',
+        'reply_to' => 'info@al-miftah.org',
+    ],
+
     // Password for the 'admin' account created on a brand-new empty database only.
     'admin_initial_password' => '',
 ];

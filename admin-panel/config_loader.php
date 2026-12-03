@@ -1,4 +1,7 @@
 <?php
+// All dates on the site (payments, receipts, tree) in Indian time
+date_default_timezone_set('Asia/Kolkata');
+
 // Loads the private config (DB + Razorpay secrets) from outside git.
 function almiftah_config(): array {
     static $cfg = null;
