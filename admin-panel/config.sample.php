@@ -32,10 +32,10 @@ return [
     ],
 
     // Donation receipt emails (sent with PHP mail() on Hostinger).
-    // Create the 'from' mailbox in hPanel -> Emails so receipts don't land in spam.
+    // 'from' must be a real mailbox on this domain (hPanel -> Emails) so receipts don't land in spam.
     'mail' => [
         'enabled'  => true,
-        'from'     => 'noreply@al-miftah.org',
+        'from'     => 'info@al-miftah.org',
         'reply_to' => 'info@al-miftah.org',
     ],
 

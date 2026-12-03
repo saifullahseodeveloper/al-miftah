@@ -207,7 +207,7 @@ function alm_send_receipt(PDO $pdo, int $donation_id): void {
 
         $mail_cfg = almiftah_config()['mail'] ?? [];
         if (isset($mail_cfg['enabled']) && !$mail_cfg['enabled']) return;
-        $from = filter_var($mail_cfg['from'] ?? '', FILTER_VALIDATE_EMAIL) ?: 'noreply@al-miftah.org';
+        $from = filter_var($mail_cfg['from'] ?? '', FILTER_VALIDATE_EMAIL) ?: 'info@al-miftah.org';
         $reply = filter_var($mail_cfg['reply_to'] ?? '', FILTER_VALIDATE_EMAIL) ?: 'info@al-miftah.org';
 
         $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
