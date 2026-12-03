@@ -1,35 +1,37 @@
 <?php
-session_start();
-if (!isset($_SESSION['user_id'])) {
-    header("Location: login.php");
-    exit();
-}
+require_once __DIR__ . '/admin_auth.php';
 require_once 'db.php';
+require_once __DIR__ . '/payments_lib.php';
 
 // Handle Approve / Reject
 if (isset($_GET['action']) && in_array($_GET['action'], ['approve', 'reject']) && isset($_GET['id'])) {
     $id = (int)$_GET['id'];
     $new_status = ($_GET['action'] === 'approve') ? 'approved' : 'rejected';
 
-    $don = $pdo->query("SELECT * FROM custom_donations WHERE id = $id")->fetch();
-    if ($don) {
-        $upd = $pdo->prepare("UPDATE custom_donations SET status = ? WHERE id = ?");
-        $upd->execute([$new_status, $id]);
+    $st = $pdo->prepare("SELECT * FROM custom_donations WHERE id = ?");
+    $st->execute([$id]);
+    $don = $st->fetch();
+    // Online (Razorpay) payments are confirmed by the gateway, not by hand
+    if ($don && ($don['source'] ?? 'manual') !== 'razorpay' && $don['status'] !== $new_status) {
+        $was_approved = ($don['status'] === 'approved');
+        $pdo->prepare("UPDATE custom_donations SET status = ? WHERE id = ?")->execute([$new_status, $id]);
 
-        // If approved and has user_id, update profile total_donated
-        if ($new_status === 'approved' && !empty($don['user_id'])) {
-            $p_row = $pdo->query("SELECT total_donated FROM custom_user_profiles WHERE user_id = {$don['user_id']}")->fetch();
-            $new_amt = ((float)($p_row['total_donated'] ?? 0)) + (float)$don['amount'];
-            $pdo->prepare("UPDATE custom_user_profiles SET total_donated = ?, status = 'fully_verified' WHERE user_id = ?")->execute([$new_amt, $don['user_id']]);
+        // Member total is recalculated from all paid/approved rows (approving twice can no longer double count)
+        if (!empty($don['user_id'])) {
+            alm_recalc_user_total($pdo, $don['user_id']);
+            if ($new_status === 'approved') {
+                $pdo->prepare("UPDATE custom_user_profiles SET status = 'fully_verified' WHERE user_id = ?")->execute([$don['user_id']]);
+            }
         }
 
-        // Also if linked to a cause, update raised_amount
-        if ($new_status === 'approved' && !empty($don['cause_id'])) {
-            $c_row = $pdo->query("SELECT raised_amount FROM custom_causes WHERE id = {$don['cause_id']}")->fetch();
-            $new_c_amt = ((float)($c_row['raised_amount'] ?? 0)) + (float)$don['amount'];
-            $pdo->prepare("UPDATE custom_causes SET raised_amount = ? WHERE id = ?")->execute([$new_c_amt, $don['cause_id']]);
+        // Cause raised amount: add once on approve, remove if an approved proof is later rejected
+        if (!empty($don['cause_id'])) {
+            if ($new_status === 'approved' && !$was_approved) {
+                $pdo->prepare("UPDATE custom_causes SET raised_amount = raised_amount + ? WHERE id = ?")->execute([(float)$don['amount'], (int)$don['cause_id']]);
+            } elseif ($new_status === 'rejected' && $was_approved) {
+                $pdo->prepare("UPDATE custom_causes SET raised_amount = raised_amount - ? WHERE id = ?")->execute([(float)$don['amount'], (int)$don['cause_id']]);
+            }
         }
-
         header("Location: donations.php?msg=updated");
         exit();
     }
@@ -138,7 +140,14 @@ $donations = $stmt->fetchAll();
                                 </td>
                                 <td><?= htmlspecialchars($d['cause_title'] ?: 'General Fund / Sadaqah') ?></td>
                                 <td style="font-weight:800; font-size:16px; color:#1B6B3A;">₹<?= number_format((float)$d['amount']) ?></td>
-                                <td style="font-family:monospace; font-weight:bold;"><?= htmlspecialchars($d['transaction_id'] ?: '—') ?></td>
+                                <td style="font-family:monospace; font-weight:bold;">
+                                    <?php if (($d['source'] ?? '') === 'razorpay'): ?>
+                                        <span style="background:#e0e7ff; color:#3730a3; font-family:Inter,sans-serif; font-size:11px; padding:2px 8px; border-radius:10px;">Razorpay<?= ($d['plan_type'] ?? '') === 'monthly' ? ' · Monthly' : '' ?></span><br>
+                                        <small><?= htmlspecialchars($d['razorpay_payment_id'] ?: ($d['razorpay_order_id'] ?: ($d['razorpay_subscription_id'] ?? '—'))) ?></small>
+                                    <?php else: ?>
+                                        <?= htmlspecialchars($d['transaction_id'] ?: '—') ?>
+                                    <?php endif; ?>
+                                </td>
                                 <td>
                                     <?php if ($d['proof_image']): ?>
                                         <a href="../<?= htmlspecialchars($d['proof_image']) ?>" target="_blank" style="color:#C8963E; font-weight:700;"><i class="fa-solid fa-image"></i> View Receipt</a>
@@ -147,7 +156,13 @@ $donations = $stmt->fetchAll();
                                     <?php endif; ?>
                                 </td>
                                 <td>
-                                    <?php if ($d['status'] === 'approved'): ?>
+                                    <?php if ($d['status'] === 'paid'): ?>
+                                        <span style="background:#dcfce7; color:#16a34a; font-weight:800; padding:4px 10px; border-radius:12px; font-size:12px;">Paid Online ✓</span>
+                                    <?php elseif ($d['status'] === 'created'): ?>
+                                        <span style="background:#f3f4f6; color:#6b7280; font-weight:800; padding:4px 10px; border-radius:12px; font-size:12px;">Checkout Open</span>
+                                    <?php elseif ($d['status'] === 'failed'): ?>
+                                        <span style="background:#fee2e2; color:#dc2626; font-weight:800; padding:4px 10px; border-radius:12px; font-size:12px;">Failed</span>
+                                    <?php elseif ($d['status'] === 'approved'): ?>
                                         <span style="background:#dcfce7; color:#16a34a; font-weight:800; padding:4px 10px; border-radius:12px; font-size:12px;">Approved ✓</span>
                                     <?php elseif ($d['status'] === 'rejected'): ?>
                                         <span style="background:#fee2e2; color:#dc2626; font-weight:800; padding:4px 10px; border-radius:12px; font-size:12px;">Rejected ✕</span>
@@ -156,11 +171,15 @@ $donations = $stmt->fetchAll();
                                     <?php endif; ?>
                                 </td>
                                 <td style="display:flex; gap:8px;">
+                                    <?php if (($d['source'] ?? '') === 'razorpay'): ?>
+                                    <span style="color:#888; font-size:12px;">Auto (gateway)</span>
+                                    <?php else: ?>
                                     <?php if ($d['status'] !== 'approved'): ?>
                                     <a href="donations.php?action=approve&id=<?= $d['id'] ?>" class="btn-act btn-ok">Approve</a>
                                     <?php endif; ?>
                                     <?php if ($d['status'] !== 'rejected'): ?>
                                     <a href="donations.php?action=reject&id=<?= $d['id'] ?>" class="btn-act btn-nok">Reject</a>
+                                    <?php endif; ?>
                                     <?php endif; ?>
                                 </td>
                             </tr>

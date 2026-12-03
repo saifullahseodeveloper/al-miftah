@@ -1,0 +1,4 @@
+# Secrets — never commit
+admin-panel/config.local.php
+almiftah-config.php
+.env

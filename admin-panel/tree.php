@@ -1,10 +1,8 @@
 <?php
-session_start();
-if (!isset($_SESSION['user_id'])) {
-    header("Location: login.php");
-    exit();
-}
+require_once __DIR__ . '/admin_auth.php';
 require_once 'db.php';
+require_once __DIR__ . '/payments_lib.php';
+$paid_map = alm_paid_summary($pdo);
 
 // Fetch all user profiles for tree building
 $profiles = $pdo->query("
@@ -18,6 +16,8 @@ $stats = [
     'total'    => count($profiles),
     'verified' => count(array_filter($profiles, fn($p) => $p['status'] === 'fully_verified')),
     'mobile'   => count(array_filter($profiles, fn($p) => !empty($p['mobile_verified']))),
+    'paid'     => count($paid_map),
+    'paid_sum' => array_sum(array_column($paid_map, 'paid_total')),
     'docs'     => (int)$pdo->query("SELECT COUNT(DISTINCT user_id) FROM custom_user_documents WHERE status = 'approved'")->fetchColumn(),
 ];
 
@@ -30,9 +30,12 @@ $users_json = array_map(fn($p) => [
     'referredBy' => !empty($p['referred_by']) ? (string)$p['referred_by'] : null,
     'joinDate'   => $p['joined_at'] ?? '',
     'status'     => $p['status'] ?? 'registered',
+    'paid'       => isset($paid_map[(int)$p['user_id']]),
+    'paidTotal'  => $paid_map[(int)$p['user_id']]['paid_total'] ?? 0,
+    'lastPaid'   => isset($paid_map[(int)$p['user_id']]) ? substr((string)$paid_map[(int)$p['user_id']]['last_paid'], 0, 10) : '',
 ], $profiles);
 
-$json = json_encode(array_values($users_json));
+$json = json_encode(array_values($users_json), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -108,6 +111,10 @@ $json = json_encode(array_values($users_json));
                     <div style="font-size:11px; color:#2563eb; text-transform:uppercase; font-weight:700;">Mobile Verified</div>
                 </div>
                 <div style="background:#fff; border-radius:12px; padding:18px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,0.04);">
+                    <div style="font-size:26px; font-weight:800; color:#16a34a;"><?= $stats['paid'] ?> <span style="font-size:14px;">/ ₹<?= number_format($stats['paid_sum']) ?></span></div>
+                    <div style="font-size:11px; color:#16a34a; text-transform:uppercase; font-weight:700;">Paid Members</div>
+                </div>
+                <div style="background:#fff; border-radius:12px; padding:18px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,0.04);">
                     <div style="font-size:26px; font-weight:800; color:#d97706;"><?= $stats['docs'] ?></div>
                     <div style="font-size:11px; color:#d97706; text-transform:uppercase; font-weight:700;">Docs Approved</div>
                 </div>
@@ -132,6 +139,10 @@ $json = json_encode(array_values($users_json));
     const COLORS=['#2d6a4f','#40916c','#1b4332','#74c69d','#52b788','#b5838d','#355070','#d4a017','#e56b6f'];
     const STATUS_LABEL = {registered:'Unverified', mobile_verified:'Mobile ✓', profile_complete:'Profile ✓', fully_verified:'✅ Full Verified'};
 
+    function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    function inr(n){return '₹'+Math.round(Number(n)||0).toLocaleString('en-IN');}
+    function payBadge(u){return u.paid?`<span style="background:#dcfce7;color:#166534;font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px;margin-left:6px;">💚 Paid ${inr(u.paidTotal)}</span>`:`<span style="background:#fff3e0;color:#b45309;font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px;margin-left:6px;">⏳ Not paid</span>`;}
+    function teamPaid(n){let t=0,p=0;(n.children||[]).forEach(c=>{const r=teamPaid(c);t+=1+r[0];p+=(c.paid?1:0)+r[1];});return [t,p];}
     function gc(s){let h=0;for(let c of (s||''))h=c.charCodeAt(0)+((h<<5)-h);return COLORS[Math.abs(h)%COLORS.length];}
     function ini(n){return (n||'U').split(' ').map(w=>w[0]||'').slice(0,2).join('').toUpperCase();}
 
@@ -153,19 +164,21 @@ $json = json_encode(array_values($users_json));
             h += `<div style="position:absolute;left:-18px;top:22px;width:14px;height:2px;background:#b7e4c7"></div>`;
         }
         h += `<div class="nn-node">
-                <div class="nn-av" style="background:${gc(node.name)}">${ini(node.name)}</div>
+                <div class="nn-av" style="background:${gc(node.name)}">${esc(ini(node.name))}</div>
                 <div style="flex:1">
                     <div style="font-weight:700;font-size:14px;color:#122f2a;">
-                        <a href="user-detail.php?user_id=${node.id}" class="nn-u-link">${node.name}</a>
-                        <span style="font-size:11px;color:#888;margin-left:6px;">(#${node.id})</span>
+                        <a href="user-detail.php?user_id=${encodeURIComponent(node.id)}" class="nn-u-link">${esc(node.name)}</a>
+                        <span style="font-size:11px;color:#888;margin-left:6px;">(#${esc(node.id)})</span>
+                        ${payBadge(node)}
                     </div>
                     <div style="font-size:11.5px;color:#667471;margin-top:2px;">
-                        Code: <strong style="color:#1B6B3A;">${node.code || '—'}</strong> | 
-                        Mobile: ${node.mobile || '—'} | 
-                        Status: <strong style="color:#C8963E;">${STATUS_LABEL[node.status] || node.status}</strong>
+                        Code: <strong style="color:#1B6B3A;">${esc(node.code || '—')}</strong> | 
+                        Mobile: ${esc(node.mobile || '—')} | 
+                        Status: <strong style="color:#C8963E;">${esc(STATUS_LABEL[node.status] || node.status)}</strong>
+                        ${hk ? (()=>{const tp=teamPaid(node);return ` | Team: <strong>${tp[0]}</strong> (💚 ${tp[1]} paid)`;})() : ''}
                     </div>
                 </div>
-                ${hk ? `<button onclick="event.stopPropagation();nnTog('${node.id}')" style="background:#e8f5ed;border:none;padding:5px 12px;border-radius:6px;font-weight:bold;color:#1B6B3A;cursor:pointer;">${isO?'▲ Hide':'▼ Downline (' + node.children.length + ')'}</button>` : '<span style="font-size:11px;color:#bbb;font-style:italic;">Direct</span>'}
+                ${hk ? `<button onclick="event.stopPropagation();nnTog('${esc(node.id)}')" style="background:#e8f5ed;border:none;padding:5px 12px;border-radius:6px;font-weight:bold;color:#1B6B3A;cursor:pointer;">${isO?'▲ Hide':'▼ Downline (' + node.children.length + ')'}</button>` : '<span style="font-size:11px;color:#bbb;font-style:italic;">Direct</span>'}
               </div>`;
         if(isO && hk){
             h += `<div style="border-left:2px solid #b7e4c7;margin-left:17px">`;
@@ -189,17 +202,18 @@ $json = json_encode(array_values($users_json));
         const q = sq.toLowerCase();
         const fl = NN_USERS.filter(u => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || u.id.includes(sq) || (u.code && u.code.toLowerCase().includes(q)));
         let h = `<table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="background:#1b4332;color:#fff;">
-            ${['ID','Name','Email / Mobile','Referral Code','Status','Join Date','Action'].map(x=>`<th style="color:#74c69d;padding:14px;text-align:left">${x}</th>`).join('')}
+            ${['ID','Name','Email / Mobile','Referral Code','Status','Payment','Join Date','Action'].map(x=>`<th style="color:#74c69d;padding:14px;text-align:left">${x}</th>`).join('')}
         </tr></thead><tbody>`;
         fl.forEach(u => {
             h += `<tr style="border-bottom:1px solid #e9f5ee">
-                <td style="padding:14px;font-weight:bold;">#${u.id}</td>
-                <td style="padding:14px"><a href="user-detail.php?user_id=${u.id}" class="nn-u-link">${u.name}</a></td>
-                <td style="padding:14px">${u.email}<br><small style="color:#888;">${u.mobile}</small></td>
-                <td style="padding:14px;font-weight:700;color:#1B6B3A;">${u.code || '—'}</td>
-                <td style="padding:14px;font-weight:bold;color:#C8963E;">${STATUS_LABEL[u.status] || u.status}</td>
-                <td style="padding:14px;color:#888;">${new Date(u.joinDate).toLocaleDateString()}</td>
-                <td style="padding:14px;"><a href="user-detail.php?user_id=${u.id}" style="background:#e8f5ed;color:#1B6B3A;padding:6px 12px;border-radius:6px;text-decoration:none;font-weight:700;font-size:12px;">View Details</a></td>
+                <td style="padding:14px;font-weight:bold;">#${esc(u.id)}</td>
+                <td style="padding:14px"><a href="user-detail.php?user_id=${encodeURIComponent(u.id)}" class="nn-u-link">${esc(u.name)}</a></td>
+                <td style="padding:14px">${esc(u.email)}<br><small style="color:#888;">${esc(u.mobile)}</small></td>
+                <td style="padding:14px;font-weight:700;color:#1B6B3A;">${esc(u.code || '—')}</td>
+                <td style="padding:14px;font-weight:bold;color:#C8963E;">${esc(STATUS_LABEL[u.status] || u.status)}</td>
+                <td style="padding:14px;">${payBadge(u)}${u.lastPaid ? `<br><small style="color:#888;">Last: ${esc(u.lastPaid)}</small>` : ''}</td>
+                <td style="padding:14px;color:#888;">${esc(new Date(u.joinDate).toLocaleDateString())}</td>
+                <td style="padding:14px;"><a href="user-detail.php?user_id=${encodeURIComponent(u.id)}" style="background:#e8f5ed;color:#1B6B3A;padding:6px 12px;border-radius:6px;text-decoration:none;font-weight:700;font-size:12px;">View Details</a></td>
             </tr>`;
         });
         h += `</tbody></table>`;

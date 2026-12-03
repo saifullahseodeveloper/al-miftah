@@ -1,28 +1,28 @@
 <?php
-session_start();
-if (!isset($_SESSION['user_id'])) {
-    header("Location: login.php");
-    exit();
-}
+require_once __DIR__ . '/admin_auth.php';
 require_once 'db.php';
+require_once __DIR__ . '/payments_lib.php';
 
 $uid = isset($_GET['user_id']) ? (int)$_GET['user_id'] : 0;
 
 // Handle Payment Approval
 if (isset($_GET['action']) && $_GET['action'] === 'approve_pay' && isset($_GET['pay_id'])) {
     $pay_id = (int)$_GET['pay_id'];
-    $don = $pdo->query("SELECT * FROM custom_donations WHERE id = $pay_id")->fetch();
+    $st = $pdo->prepare("SELECT * FROM custom_donations WHERE id = ?");
+    $st->execute([$pay_id]);
+    $don = $st->fetch();
     if ($don && $don['status'] === 'pending') {
-        $p_row = $pdo->query("SELECT total_donated FROM custom_user_profiles WHERE user_id = {$don['user_id']}")->fetch();
-        $new_amt = ((float)($p_row['total_donated'] ?? 0)) + (float)$don['amount'];
-        $upd_p = $pdo->prepare("UPDATE custom_user_profiles SET total_donated = ?, status = 'fully_verified' WHERE user_id = ?");
-        $upd_p->execute([$new_amt, $don['user_id']]);
-
-        $upd_d = $pdo->prepare("UPDATE custom_donations SET status = 'approved' WHERE id = ?");
-        $upd_d->execute([$pay_id]);
-        header("Location: user-detail.php?user_id=$uid&msg=pay_approved");
-        exit();
+        $pdo->prepare("UPDATE custom_donations SET status = 'approved' WHERE id = ?")->execute([$pay_id]);
+        if (!empty($don['user_id'])) {
+            alm_recalc_user_total($pdo, $don['user_id']);
+            $pdo->prepare("UPDATE custom_user_profiles SET status = 'fully_verified' WHERE user_id = ?")->execute([$don['user_id']]);
+        }
+        if (!empty($don['cause_id'])) {
+            $pdo->prepare("UPDATE custom_causes SET raised_amount = raised_amount + ? WHERE id = ?")->execute([(float)$don['amount'], (int)$don['cause_id']]);
+        }
     }
+    header("Location: user-detail.php?user_id=$uid&msg=pay_approved");
+    exit();
 }
 
 // Handle KYC Document Approval / Rejection

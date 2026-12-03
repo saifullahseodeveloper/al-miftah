@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { require_once __DIR__ . '/admin_auth.php'; }
 require_once 'db.php';
 
 echo "Database Sniffing Analysis:\n\n";

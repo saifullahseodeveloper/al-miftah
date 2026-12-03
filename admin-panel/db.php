@@ -4,22 +4,33 @@ if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
     @session_start();
 }
 
-$host = '127.0.0.1';
-$dbname = 'u425598304_Koe3K';
-$username = 'u425598304_XS72t';
-$password = 'fVQJfXC1Ui';
+require_once __DIR__ . '/config_loader.php';
+$cfg_db = almiftah_config()['db'] ?? [];
 
 $pdo = null;
+$is_local_request = almiftah_is_local();
 
-try {
-    // 1. Attempt connecting to MySQL (Production / Hostinger)
-    $pdo = new PDO("mysql:host=$host;dbname=$dbname;charset=utf8mb4", $username, $password, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_TIMEOUT => 2
-    ]);
-} catch (PDOException $e) {
-    // 2. If MySQL is not reachable (e.g. offline local development), fallback to local SQLite database
+if (!empty($cfg_db['name'])) {
+    try {
+        // 1. MySQL (Production / Hostinger) — credentials come from the private config file
+        $pdo = new PDO("mysql:host=" . ($cfg_db['host'] ?: '127.0.0.1') . ";dbname={$cfg_db['name']};charset=utf8mb4", $cfg_db['user'], $cfg_db['pass'], [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_TIMEOUT => 2
+        ]);
+    } catch (PDOException $e) {
+        error_log('MySQL connect failed: ' . $e->getMessage());
+        $pdo = null;
+    }
+}
+
+if ($pdo === null) {
+    if (!$is_local_request) {
+        // On the live site never silently fall back to an empty SQLite DB.
+        http_response_code(503);
+        exit('Site is temporarily unavailable (database configuration missing). Please try again shortly.');
+    }
+    // 2. Local development: SQLite fallback
     $sqlite_dir = __DIR__ . '/data';
     if (!is_dir($sqlite_dir)) {
         @mkdir($sqlite_dir, 0755, true);

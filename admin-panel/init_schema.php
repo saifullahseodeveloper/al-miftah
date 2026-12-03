@@ -152,13 +152,33 @@ function ensure_database_schema($pdo) {
     try { $pdo->exec("ALTER TABLE custom_gallery ADD COLUMN image_url VARCHAR(500) DEFAULT ''"); } catch (Exception $e) {}
     try { $pdo->exec("ALTER TABLE custom_gallery ADD COLUMN caption VARCHAR(255) DEFAULT ''"); } catch (Exception $e) {}
 
+    // Online payments (Razorpay) — link every payment to a member + keep gateway ids
+    try { $pdo->exec("ALTER TABLE custom_donations ADD COLUMN source VARCHAR(20) DEFAULT 'manual'"); } catch (Exception $e) {}
+    try { $pdo->exec("ALTER TABLE custom_donations ADD COLUMN razorpay_order_id VARCHAR(64) DEFAULT NULL"); } catch (Exception $e) {}
+    try { $pdo->exec("ALTER TABLE custom_donations ADD COLUMN razorpay_payment_id VARCHAR(64) DEFAULT NULL"); } catch (Exception $e) {}
+    try { $pdo->exec("ALTER TABLE custom_donations ADD COLUMN razorpay_subscription_id VARCHAR(64) DEFAULT NULL"); } catch (Exception $e) {}
+    try { $pdo->exec("ALTER TABLE custom_donations ADD COLUMN payment_method VARCHAR(30) DEFAULT NULL"); } catch (Exception $e) {}
+    try { $pdo->exec("ALTER TABLE custom_donations ADD COLUMN plan_type VARCHAR(20) DEFAULT 'one_time'"); } catch (Exception $e) {}
+    try { $pdo->exec("ALTER TABLE custom_donations ADD COLUMN paid_at DATETIME DEFAULT NULL"); } catch (Exception $e) {}
+    // One gateway payment can be recorded only once (verify + webhook both may arrive)
+    try { $pdo->exec("CREATE UNIQUE INDEX idx_don_rzp_payment ON custom_donations (razorpay_payment_id)"); } catch (Exception $e) {}
+    try { $pdo->exec("CREATE INDEX idx_don_rzp_order ON custom_donations (razorpay_order_id)"); } catch (Exception $e) {}
+    try { $pdo->exec("CREATE INDEX idx_don_user ON custom_donations (user_id)"); } catch (Exception $e) {}
+    try { $pdo->exec("CREATE INDEX idx_prof_referred_by ON custom_user_profiles (referred_by)"); } catch (Exception $e) {}
+
     // Insert Default Admin if not exists
     try {
         $stmt = $pdo->prepare("SELECT id FROM custom_users WHERE username = 'admin' OR email = 'admin@almiftah.org'");
         $stmt->execute();
         $admin_existing = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$admin_existing) {
-            $hash = password_hash('admin123', PASSWORD_DEFAULT);
+            // No hard-coded password: take it from the private config, else generate a random one
+            $initial_pass = function_exists('almiftah_config') ? (almiftah_config()['admin_initial_password'] ?? '') : '';
+            if ($initial_pass === '') {
+                $initial_pass = bin2hex(random_bytes(8));
+                error_log("Al-Miftah: admin account created with random password: $initial_pass (change it after login)");
+            }
+            $hash = password_hash($initial_pass, PASSWORD_DEFAULT);
             $ins = $pdo->prepare("INSERT INTO custom_users (username, email, password, role) VALUES ('admin', 'admin@almiftah.org', ?, 'admin')");
             $ins->execute([$hash]);
             $admin_id = $pdo->lastInsertId();

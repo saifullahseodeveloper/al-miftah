@@ -1,6 +1,18 @@
 <?php
 require_once 'header.php';
 require_once 'admin-panel/db.php';
+require_once 'admin-panel/payments_lib.php';
+$pay_ready = rzp_ready();
+$pay_monthly = rzp_monthly_enabled();
+$pay_logged_in = !empty($_SESSION['user_id']);
+$pay_csrf = alm_csrf_token();
+$pay_user_name = '';
+if ($pay_logged_in) {
+    $pst = $pdo->prepare("SELECT p.full_name, u.username FROM custom_users u LEFT JOIN custom_user_profiles p ON p.user_id = u.id WHERE u.id = ?");
+    $pst->execute([(int)$_SESSION['user_id']]);
+    $prow = $pst->fetch();
+    $pay_user_name = $prow ? ($prow['full_name'] ?: $prow['username']) : '';
+}
 
 // Fetch payment settings from database if available
 $stmt = $pdo->query("SELECT setting_key, setting_value FROM custom_settings");
@@ -478,6 +490,30 @@ $bank_branch = $settings['bank_branch'] ?? 'HAIDERGARH';
   box-shadow: 0 14px 38px rgba(27, 107, 58, 0.18);
   transform: translateY(-5px);
 }
+
+
+/* ONLINE CHECKOUT (Razorpay, linked to member account) */
+.alm-plan-toggle { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:14px; }
+.alm-plan-toggle label { background:#fff; border:1.5px solid #cfe3d6; border-radius:30px; padding:8px 16px; font-size:13.5px; font-weight:600; color:#1b6b3a; cursor:pointer; display:inline-flex; gap:6px; align-items:center; }
+.alm-plan-toggle label:has(input:checked) { background:#1b6b3a; color:#fff; border-color:#1b6b3a; }
+.alm-pay-fields { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
+.alm-pay-fields input:first-child { grid-column:1 / -1; }
+.alm-pay-fields input { padding:11px 14px; border:1.5px solid #cfe3d6; border-radius:10px; font-size:14px; font-family:inherit; background:#fff; }
+.alm-pay-fields input:focus { outline:none; border-color:#1b6b3a; }
+.alm-pay-who { background:#eef7f1; border:1px solid #cfe3d6; border-radius:10px; padding:9px 12px; font-size:12.5px; color:#3f5a48; margin-bottom:14px; text-align:left; }
+.alm-pay-who a { color:#1b6b3a; font-weight:700; }
+.alm-pay-btn { width:100%; background:linear-gradient(135deg,#1b6b3a,#2d8a50); color:#fff; border:none; border-radius:14px; padding:15px 20px; font-size:16.5px; font-weight:800; cursor:pointer; box-shadow:0 10px 24px rgba(27,107,58,.25); display:inline-flex; justify-content:center; align-items:center; gap:10px; font-family:inherit; }
+.alm-pay-btn:hover { filter:brightness(1.06); }
+.alm-pay-btn:disabled { opacity:.65; cursor:wait; }
+.alm-pay-msg { display:none; margin-top:12px; font-size:13.5px; padding:10px 12px; border-radius:10px; background:#fff8ec; color:#8a5a12; }
+.alm-pay-msg.err { display:block; background:#fdecec; color:#b42318; }
+.alm-pay-msg.ok { display:block; background:#e8f7ee; color:#166534; }
+@media (max-width:560px) { .alm-pay-fields { grid-template-columns:1fr; } }
+/* local mock checkout */
+.alm-mock-overlay { position:fixed; inset:0; background:rgba(10,20,15,.55); display:flex; align-items:center; justify-content:center; z-index:99999; }
+.alm-mock-box { background:#fff; border-radius:16px; padding:26px; width:min(360px,92vw); text-align:center; font-family:Poppins,sans-serif; box-shadow:0 20px 60px rgba(0,0,0,.3); }
+.alm-mock-box h4 { margin:0 0 4px; color:#0d2616; } .alm-mock-box p { color:#666; font-size:13px; margin:0 0 16px; }
+.alm-mock-box button { border:none; border-radius:10px; padding:11px 18px; font-weight:700; cursor:pointer; margin:4px; font-family:inherit; }
 
 /* RAZORPAY BUTTON CONTAINER */
 .am-dn-checkout-box {
@@ -1180,10 +1216,31 @@ $bank_branch = $settings['bank_branch'] ?? 'HAIDERGARH';
           <h4>Secure Instant Online Checkout</h4>
           <p>Credit Card, Debit Card, NetBanking, UPI, aur Wallets supported</p>
           
-          <div class="am-dn-rzp-btn-wrap">
-            <form>
-              <script src="https://cdn.razorpay.com/static/widget/subscription-button.js" data-subscription_button_id="pl_U6nD5mbv4S03lW" data-button_theme="brand-color" async> </script>
-            </form>
+          <div class="am-dn-rzp-btn-wrap" id="almPayBox">
+            <?php if ($pay_ready): ?>
+              <div class="alm-plan-toggle" role="radiogroup" aria-label="Donation type">
+                <label><input type="radio" name="almPlan" value="one_time" checked> One-Time</label>
+                <?php if ($pay_monthly): ?>
+                <label><input type="radio" name="almPlan" value="monthly"> Monthly (Auto-debit)</label>
+                <?php endif; ?>
+              </div>
+
+              <?php if ($pay_logged_in): ?>
+                <div class="alm-pay-who"><i class="fa-solid fa-circle-user"></i> Donating as <strong><?= htmlspecialchars($pay_user_name) ?></strong> &mdash; ye payment aapke account aur referral tree me dikhega.</div>
+              <?php else: ?>
+                <div class="alm-pay-fields">
+                  <input type="text" id="almPayName" maxlength="150" placeholder="Aapka naam *" autocomplete="name">
+                  <input type="email" id="almPayEmail" maxlength="150" placeholder="Email (receipt ke liye)" autocomplete="email">
+                  <input type="tel" id="almPayMobile" maxlength="13" placeholder="Mobile number" autocomplete="tel">
+                </div>
+                <div class="alm-pay-who" style="background:#fff8ec; border-color:#f3dfb6;"><i class="fa-solid fa-circle-info" style="color:#c8963e;"></i> Member ho? <a href="login.php">Login karke donate karein</a> taaki payment aapke account aur referral tree me jude.</div>
+              <?php endif; ?>
+
+              <button type="button" id="almPayBtn" class="alm-pay-btn"><i class="fa-solid fa-lock"></i> <span id="almPayBtnText">Donate ₹365 Securely</span></button>
+              <div id="almPayMsg" class="alm-pay-msg" role="status" aria-live="polite"></div>
+            <?php else: ?>
+              <div class="alm-pay-msg" style="display:block;">Online card / UPI checkout jald shuru hoga. Abhi neeche diye UPI ya Bank Transfer se donate karein.</div>
+            <?php endif; ?>
           </div>
 
           <div class="am-dn-security-badges">
@@ -1406,6 +1463,7 @@ function setDonationAmount(amt, impactMsg, btn) {
     btn.classList.add('active-preset');
   }
   updateImpactDisplay(amt, impactMsg);
+  if (typeof almRefreshPayButton === 'function') almRefreshPayButton();
 }
 
 function onCustomAmountChange(val) {
@@ -1458,6 +1516,19 @@ function selectPlan(card, planName) {
   });
 
   card.classList.add('active-selected');
+
+  // Plan cards drive the checkout: Monthly -> auto-debit (if enabled), others -> one-time amount
+  var priceEl = card.querySelector('.am-dn-plan-price');
+  var price = priceEl ? parseInt(priceEl.textContent.replace(/[^0-9]/g, ''), 10) : 0;
+  var monthlyRadio = document.querySelector('input[name="almPlan"][value="monthly"]');
+  var oneRadio = document.querySelector('input[name="almPlan"][value="one_time"]');
+  if (planName === 'Monthly' && monthlyRadio) { monthlyRadio.checked = true; }
+  else if (oneRadio) { oneRadio.checked = true; }
+  if (price > 0) {
+    var inputEl = document.getElementById('customDonationInput');
+    if (inputEl) { inputEl.value = price; onCustomAmountChange(price); }
+  }
+  if (typeof almRefreshPayButton === 'function') almRefreshPayButton();
   var activeBtn = card.querySelector('.am-dn-plan-btn');
   if (activeBtn) {
     activeBtn.innerText = 'Selected Plan ↓';
@@ -1472,6 +1543,144 @@ function selectPlan(card, planName) {
     checkoutBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 }
+
+/* ===== Online checkout (Razorpay) — payment is saved to the member's account ===== */
+var ALM_PAY = {
+  csrf: <?= json_encode($pay_csrf) ?>,
+  loggedIn: <?= $pay_logged_in ? 'true' : 'false' ?>,
+  monthlyAmount: 30
+};
+
+function almCurrentAmount() {
+  var input = document.getElementById('customDonationInput');
+  return Math.round(parseFloat(input ? input.value : '0') || 0);
+}
+function almSelectedPlan() {
+  var r = document.querySelector('input[name="almPlan"]:checked');
+  return r ? r.value : 'one_time';
+}
+function almRefreshPayButton() {
+  var t = document.getElementById('almPayBtnText');
+  if (!t) return;
+  if (almSelectedPlan() === 'monthly') {
+    t.textContent = 'Start Monthly ₹' + ALM_PAY.monthlyAmount + ' / month';
+  } else {
+    var a = almCurrentAmount();
+    t.textContent = a > 0 ? 'Donate ₹' + a.toLocaleString('en-IN') + ' Securely' : 'Enter amount to donate';
+  }
+}
+function almMsg(text, kind) {
+  var m = document.getElementById('almPayMsg');
+  if (!m) return;
+  m.className = 'alm-pay-msg' + (kind ? ' ' + kind : '');
+  m.textContent = text || '';
+  if (text && !kind) m.style.display = 'block'; else m.style.display = '';
+}
+function almPost(url, data) {
+  var fd = new FormData();
+  Object.keys(data).forEach(function (k) { if (data[k] !== undefined && data[k] !== null) fd.append(k, data[k]); });
+  return fetch(url, { method: 'POST', body: fd, credentials: 'same-origin' })
+    .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'Server error' }; }); });
+}
+function almLoadRazorpay() {
+  return new Promise(function (resolve, reject) {
+    if (window.Razorpay) return resolve();
+    var sc = document.createElement('script');
+    sc.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    sc.onload = resolve; sc.onerror = function () { reject(new Error('Razorpay load failed')); };
+    document.head.appendChild(sc);
+  });
+}
+function almVerify(order, resp) {
+  almMsg('Payment verify ho raha hai...', '');
+  return almPost('payment-verify.php', {
+    csrf: ALM_PAY.csrf,
+    donation_id: order.donation_id,
+    razorpay_payment_id: resp.razorpay_payment_id,
+    razorpay_order_id: resp.razorpay_order_id,
+    razorpay_subscription_id: resp.razorpay_subscription_id,
+    razorpay_signature: resp.razorpay_signature
+  }).then(function (v) {
+    if (v.ok) { almMsg('Payment successful! JazakAllah Khair.', 'ok'); window.location.href = v.redirect; }
+    else almMsg(v.error || 'Payment verify nahi hua.', v.pending ? '' : 'err');
+  });
+}
+function almMockCheckout(order) {
+  // Local testing only (never on the live site): imitates Razorpay's popup
+  var ov = document.createElement('div');
+  ov.className = 'alm-mock-overlay';
+  ov.innerHTML = '<div class="alm-mock-box"><h4>Razorpay (TEST / MOCK)</h4>' +
+    '<p>Local testing checkout &bull; ₹' + (order.amount / 100).toLocaleString('en-IN') + (order.plan === 'monthly' ? ' / month' : '') + '</p>' +
+    '<button type="button" data-r="pay" style="background:#1b6b3a;color:#fff;">Pay (Success)</button>' +
+    '<button type="button" data-r="cancel" style="background:#eee;color:#333;">Cancel</button></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click', function (e) {
+    var r = e.target.getAttribute('data-r');
+    if (!r) return;
+    ov.remove();
+    if (r === 'pay') {
+      almVerify(order, {
+        razorpay_payment_id: order.mock_payment_id,
+        razorpay_order_id: order.order_id,
+        razorpay_subscription_id: order.subscription_id,
+        razorpay_signature: order.mock_signature
+      });
+    } else { almMsg('Payment cancel kar diya gaya.', 'err'); almBtn(false); }
+  });
+}
+function almBtn(busy) {
+  var b = document.getElementById('almPayBtn');
+  if (b) b.disabled = !!busy;
+}
+function almStartPayment() {
+  var plan = almSelectedPlan();
+  var amount = almCurrentAmount();
+  if (plan === 'one_time' && amount < 1) { almMsg('Pehle donation amount chunein.', 'err'); return; }
+  var data = { csrf: ALM_PAY.csrf, plan: plan, amount: amount };
+  if (!ALM_PAY.loggedIn) {
+    data.name = (document.getElementById('almPayName') || {}).value || '';
+    data.email = (document.getElementById('almPayEmail') || {}).value || '';
+    data.mobile = (document.getElementById('almPayMobile') || {}).value || '';
+    if (!data.name.trim()) { almMsg('Apna naam likhein.', 'err'); return; }
+  }
+  almBtn(true);
+  almMsg('Secure checkout khul raha hai...', '');
+  almPost('payment-create.php', data).then(function (order) {
+    if (!order.ok) { almMsg(order.error || 'Kuch galat ho gaya.', 'err'); almBtn(false); return; }
+    almMsg('', '');
+    if (order.mock) { almMockCheckout(order); return; }
+    return almLoadRazorpay().then(function () {
+      var opts = {
+        key: order.key,
+        name: order.name,
+        description: order.description,
+        image: 'wp-content/uploads/2026/04/new-logo-change-.png',
+        prefill: order.prefill,
+        notes: { donation_id: String(order.donation_id) },
+        theme: { color: '#1B6B3A' },
+        handler: function (resp) { almVerify(order, resp); },
+        modal: { ondismiss: function () { almMsg('Payment window band kar di gayi.', 'err'); almBtn(false); } }
+      };
+      if (order.subscription_id) opts.subscription_id = order.subscription_id;
+      else { opts.order_id = order.order_id; opts.amount = order.amount; opts.currency = order.currency; }
+      var rzp = new Razorpay(opts);
+      rzp.on('payment.failed', function (r) {
+        almMsg('Payment fail ho gaya: ' + ((r.error && r.error.description) || 'try again'), 'err');
+        almBtn(false);
+      });
+      rzp.open();
+    });
+  }).catch(function () { almMsg('Network error. Dobara try karein.', 'err'); almBtn(false); });
+}
+document.addEventListener('DOMContentLoaded', function () {
+  var b = document.getElementById('almPayBtn');
+  if (!b) return;
+  b.addEventListener('click', almStartPayment);
+  document.querySelectorAll('input[name="almPlan"]').forEach(function (r) { r.addEventListener('change', almRefreshPayButton); });
+  var inp = document.getElementById('customDonationInput');
+  if (inp) inp.addEventListener('input', almRefreshPayButton);
+  almRefreshPayButton();
+});
 </script>
 
 <?php require_once 'footer.php'; ?>

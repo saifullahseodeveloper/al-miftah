@@ -2,12 +2,12 @@
 session_start();
 require_once 'db.php';
 
-if (isset($_SESSION['user_id'])) {
+if (isset($_SESSION['user_id']) && ($_SESSION['role'] ?? '') === 'admin') {
     header("Location: index.php");
     exit();
 }
 
-$error = '';
+$error = (($_GET['err'] ?? '') === 'notadmin') ? "Aapka account admin nahi hai. Admin account se login karein." : '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username']);

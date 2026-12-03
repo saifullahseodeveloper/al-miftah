@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { require_once __DIR__ . '/admin_auth.php'; }
 // MIGRATION SCRIPT: From WP to Custom CMS
 session_start();
 require_once 'db.php';

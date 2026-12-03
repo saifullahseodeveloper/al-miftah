@@ -1,0 +1,7 @@
+# Block direct web access to secret / internal files
+<FilesMatch "^(config\.local\.php|config\.sample\.php|config_loader\.php|init_schema\.php|payments_lib\.php|admin_auth\.php|otp_helper\.php|db\.php|sync\.ps1)$">
+  Require all denied
+  <IfModule !mod_authz_core.c>
+    Deny from all
+  </IfModule>
+</FilesMatch>
