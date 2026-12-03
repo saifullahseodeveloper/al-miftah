@@ -3,6 +3,6 @@ admin-panel/config.local.php
 almiftah-config.php
 .env
 
-# Local test data
+# Local development data (live site uses MySQL)
 admin-panel/data/*.sqlite
 admin-panel/data/mail-outbox/
