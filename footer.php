@@ -56,7 +56,7 @@
                     <a href="https://youtube.com/" target="_blank" rel="noopener" aria-label="YouTube" style="width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.08); color: #c8963e; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; text-decoration: none; border: 1px solid rgba(200,150,62,0.3); transition: all 0.3s;">
                         <i class="fa-brands fa-youtube"></i>
                     </a>
-                    <a href="https://wa.me/919918364993" target="_blank" rel="noopener" aria-label="WhatsApp" style="width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.08); color: #25D366; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; text-decoration: none; border: 1px solid rgba(37,211,102,0.3); transition: all 0.3s;">
+                    <a href="https://wa.me/918887653512" target="_blank" rel="noopener" aria-label="WhatsApp" style="width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.08); color: #25D366; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; text-decoration: none; border: 1px solid rgba(37,211,102,0.3); transition: all 0.3s;">
                         <i class="fa-brands fa-whatsapp"></i>
                     </a>
                 </div>
