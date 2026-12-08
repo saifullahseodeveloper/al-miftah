@@ -98,11 +98,12 @@ $img = !empty($cause['image_url']) ? $cause['image_url'] : 'assets/images/cause-
                     </h3>
                     <p style="font-size:13px; color:#666; margin-bottom:15px;">Aap Trust ke official account par direct transfer kar sakte hain:</p>
                     <div style="background:#f9fbf9; padding:16px; border-radius:10px; border:1px dashed #b7e4c7; font-size:13.5px; line-height:1.7;">
-                        <div><strong>A/C Name:</strong> AL-MIFTAH EDUCATIONAL TRUST</div>
-                        <div><strong>Bank:</strong> HDFC Bank</div>
-                        <div><strong>A/C No:</strong> 50200088991122</div>
-                        <div><strong>IFSC:</strong> HDFC0001234</div>
-                        <div><strong>UPI ID:</strong> <span style="color:#1B6B3A; font-weight:700;">almiftah@upi</span></div>
+                        <div><strong>A/C Name:</strong> Al Miftah Educational and Social Charitable Trust</div>
+                        <div><strong>Bank:</strong> State Bank of India</div>
+                        <div><strong>A/C No:</strong> 45189234100</div>
+                        <div><strong>IFSC:</strong> SBIN0012829</div>
+                        <div><strong>Branch:</strong> Haidergarh Town</div>
+                        <div><strong>UPI ID:</strong> <span style="color:#1B6B3A; font-weight:700;">9918364993-5@ibl</span></div>
                     </div>
                     <div style="margin-top:20px; text-align:center;">
                         <a href="donate.php?cause_id=<?php echo $cause['id']; ?>" style="color:#1B6B3A; font-weight:700; text-decoration:none; font-size:14px;">

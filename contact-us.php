@@ -76,7 +76,7 @@ $err = isset($_GET['err']);
             <!-- Contact Form -->
             <div class="col-lg-6">
                 <div class="contact-form-wrap" style="background: #fff; padding: 40px; border-radius: 18px; box-shadow: 0 10px 40px rgba(0,0,0,0.06); border: 1px solid #eee;">
-                    <h4 style="font-size: 26px; font-weight: 800; color:#122f2a; margin-bottom: 8px;">Paigham Bhein</h4>
+                    <h4 style="font-size: 26px; font-weight: 800; color:#122f2a; margin-bottom: 8px;">Message</h4>
                     <p style="color: #666; font-size:14px; margin-bottom: 25px;">Aapka email secret rahega. Mandatory fields par * laga hai.</p>
                     
                     <form action="process-contact.php" method="POST" id="contact-form">
@@ -102,7 +102,7 @@ $err = isset($_GET['err']);
                         
                         <div class="mb-4 position-relative">
                             <label style="font-size:13px; font-weight:700; color:#122f2a; margin-bottom:5px; display:block;">Message *</label>
-                            <textarea name="message" rows="4" placeholder="Aapka Paigham..." required style="width: 100%; padding: 13px 18px; border: 1.5px solid #e0e0e0; border-radius: 10px; background: #fff; font-size:14px; resize: vertical;"></textarea>
+                            <textarea name="message" rows="4" placeholder="Aapka Message..." required style="width: 100%; padding: 13px 18px; border: 1.5px solid #e0e0e0; border-radius: 10px; background: #fff; font-size:14px; resize: vertical;"></textarea>
                         </div>
                         
                         <button type="submit" style="background: #1B6B3A; color: white; border: none; padding: 14px 35px; border-radius: 30px; font-weight: 700; width: 100%; font-size:15px; cursor: pointer; transition: 0.3s; box-shadow: 0 4px 15px rgba(27,107,58,0.25);">

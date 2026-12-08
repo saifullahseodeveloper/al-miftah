@@ -8,12 +8,13 @@ $settings = [];
 while ($row = $stmt->fetch()) {
     $settings[$row['setting_key']] = $row['setting_value'];
 }
-$upi_id = $settings['upi_id'] ?? 'juber786@hdfc';
-$bank_name = $settings['bank_name'] ?? 'HDFC Bank';
-$bank_holder = $settings['bank_account_name'] ?? 'MOHD JUBER';
-$bank_acc = $settings['bank_account_no'] ?? '50200064192660';
-$bank_ifsc = $settings['bank_ifsc'] ?? 'HDFC0004661';
-$bank_branch = $settings['bank_branch'] ?? 'HAIDERGARH';
+// Official trust payment details (Dec 2026) — kept in code so old DB values can't override them
+$upi_id = '9918364993-5@ibl';
+$bank_name = 'State Bank of India';
+$bank_holder = 'Al Miftah Educational and Social Charitable Trust';
+$bank_acc = '45189234100';
+$bank_ifsc = 'SBIN0012829';
+$bank_branch = 'Haidergarh Town';
 ?>
 
 <!-- Google Fonts & Icons -->
@@ -1214,7 +1215,7 @@ $bank_branch = $settings['bank_branch'] ?? 'HAIDERGARH';
             <p class="card-sub">Google Pay, PhonePe, Paytm, BHIM ya kisi bhi bank app se scan karke transfer karein.</p>
             
             <div class="am-dn-qr-wrapper">
-              <img src="wp-content/uploads/2026/02/10a2deff-1582-40de-b3a8-1bafa05dc615.jpg" alt="Al-Miftah UPI QR Code" class="am-dn-qr-img" onerror="this.src='wp-content/uploads/2026/04/al-miftah-official-logo.png'">
+              <img src="wp-content/uploads/2026/12/al-miftah-phonepe-upi-qr.png" alt="Al-Miftah UPI QR Code" class="am-dn-qr-img" onerror="this.src='wp-content/uploads/2026/04/al-miftah-official-logo.png'">
               <p class="am-dn-qr-caption">Scan with any UPI App</p>
             </div>
 
@@ -1271,7 +1272,7 @@ $bank_branch = $settings['bank_branch'] ?? 'HAIDERGARH';
               <i class="fa-solid fa-circle-info" style="margin-right: 6px; color:#c8963e;"></i>
               <strong>Zaroori Note:</strong> Bank transfer ke baad receipt ya UTR number hume WhatsApp par ya dashboard me submit karein taaki hum aapko official receipt bhej sakein.<br>
               <div style="margin-top: 8px;">
-                <a href="https://wa.me/919918364993?text=Assalam%20o%20Alaikum,%20maine%20Al-Miftah%20me%20donation%20kiya%20hai.%20UTR%20Receipt:" target="_blank"><i class="fa-brands fa-whatsapp"></i> WhatsApp par Receipt Bhejein &rarr;</a>
+                <a href="https://wa.me/918887653512?text=Assalam%20o%20Alaikum,%20maine%20Al-Miftah%20me%20donation%20kiya%20hai.%20UTR%20Receipt:" target="_blank"><i class="fa-brands fa-whatsapp"></i> WhatsApp par Receipt Bhejein &rarr;</a>
               </div>
             </div>
 

@@ -1332,11 +1332,11 @@ a    { text-decoration: none; color: inherit; }
             <div class="almiftah-nav-right">
                 <div class="almiftah-social-strip">
                     <!-- Facebook -->
-                    <a class="almiftah-s-icon" href="#" aria-label="Facebook" target="_blank" rel="noopener">
+                    <a class="almiftah-s-icon" href="https://www.facebook.com/share/1FGGY2smLa/" aria-label="Facebook" target="_blank" rel="noopener">
                         <svg viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
                     </a>
                     <!-- Instagram -->
-                    <a class="almiftah-s-icon" href="https://www.instagram.com/almiftah_organization?igsh=MWNuM2xmOXFycHV3dQ==" aria-label="Instagram" target="_blank" rel="noopener">
+                    <a class="almiftah-s-icon" href="https://www.instagram.com/al.miftah.organization?hvrq=dDcwbjJ1emp6YzB6" aria-label="Instagram" target="_blank" rel="noopener">
                         <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="#fff"/></svg>
                     </a>
                     <!-- YouTube -->
@@ -2258,10 +2258,6 @@ Better Tomorrow</h2>				</div>
               Read More <i class="fa-solid fa-arrow-right"></i>
             </a>
             <div class="am-leader-box">
-              <h5>Maulana Anees</h5>
-              <span>Head of Al-Miftah</span>
-            </div>
-            <div class="am-leader-box">
               <h5>Mohammad Danish Alam</h5>
               <span>Founder & Chairman</span>
             </div>
@@ -2629,10 +2625,10 @@ Better Tomorrow</h2>				</div>
                 </p>
                 <!-- Social Links -->
                 <div style="display: flex; gap: 10px;">
-                    <a href="https://facebook.com/" target="_blank" rel="noopener" aria-label="Facebook" style="width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.08); color: #c8963e; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; text-decoration: none; border: 1px solid rgba(200,150,62,0.3); transition: all 0.3s;">
+                    <a href="https://www.facebook.com/share/1FGGY2smLa/" target="_blank" rel="noopener" aria-label="Facebook" style="width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.08); color: #c8963e; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; text-decoration: none; border: 1px solid rgba(200,150,62,0.3); transition: all 0.3s;">
                         <i class="fa-brands fa-facebook-f"></i>
                     </a>
-                    <a href="https://instagram.com/" target="_blank" rel="noopener" aria-label="Instagram" style="width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.08); color: #c8963e; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; text-decoration: none; border: 1px solid rgba(200,150,62,0.3); transition: all 0.3s;">
+                    <a href="https://www.instagram.com/al.miftah.organization?hvrq=dDcwbjJ1emp6YzB6" target="_blank" rel="noopener" aria-label="Instagram" style="width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.08); color: #c8963e; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; text-decoration: none; border: 1px solid rgba(200,150,62,0.3); transition: all 0.3s;">
                         <i class="fa-brands fa-instagram"></i>
                     </a>
                     <a href="https://youtube.com/" target="_blank" rel="noopener" aria-label="YouTube" style="width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.08); color: #c8963e; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; text-decoration: none; border: 1px solid rgba(200,150,62,0.3); transition: all 0.3s;">

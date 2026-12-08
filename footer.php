@@ -47,10 +47,10 @@
                 </p>
                 <!-- Social Links -->
                 <div style="display: flex; gap: 10px;">
-                    <a href="https://facebook.com/" target="_blank" rel="noopener" aria-label="Facebook" style="width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.08); color: #c8963e; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; text-decoration: none; border: 1px solid rgba(200,150,62,0.3); transition: all 0.3s;">
+                    <a href="https://www.facebook.com/share/1FGGY2smLa/" target="_blank" rel="noopener" aria-label="Facebook" style="width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.08); color: #c8963e; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; text-decoration: none; border: 1px solid rgba(200,150,62,0.3); transition: all 0.3s;">
                         <i class="fa-brands fa-facebook-f"></i>
                     </a>
-                    <a href="https://instagram.com/" target="_blank" rel="noopener" aria-label="Instagram" style="width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.08); color: #c8963e; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; text-decoration: none; border: 1px solid rgba(200,150,62,0.3); transition: all 0.3s;">
+                    <a href="https://www.instagram.com/al.miftah.organization?hvrq=dDcwbjJ1emp6YzB6" target="_blank" rel="noopener" aria-label="Instagram" style="width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.08); color: #c8963e; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; text-decoration: none; border: 1px solid rgba(200,150,62,0.3); transition: all 0.3s;">
                         <i class="fa-brands fa-instagram"></i>
                     </a>
                     <a href="https://youtube.com/" target="_blank" rel="noopener" aria-label="YouTube" style="width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.08); color: #c8963e; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; text-decoration: none; border: 1px solid rgba(200,150,62,0.3); transition: all 0.3s;">
